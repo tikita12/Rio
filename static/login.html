@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:," />
+<title>로그인 · 프로젝트 관리 시스템</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  :root {
+    --canvas: #f5f7fb; --surface: #fff; --surface-soft: #f8fafc; --surface-hover: #f1f5f9;
+    --ink: #0f172a; --ink-2: #475569; --ink-3: #94a3b8;
+    --line: rgba(15,23,42,.08); --line-strong: rgba(15,23,42,.14);
+    --primary: #2563eb; --primary-soft: rgba(37,99,235,.10); --delayed-soft: rgba(239,68,68,.12); --delayed-ink: #b91c1c;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.04), 0 10px 30px -12px rgba(15,23,42,.08);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --canvas: #0b1120; --surface: #111827; --surface-soft: #172033; --surface-hover: #1e293b;
+    --ink: #f8fafc; --ink-2: #cbd5e1; --ink-3: #64748b;
+    --line: rgba(148,163,184,.14); --line-strong: rgba(148,163,184,.24);
+    --primary: #3b82f6; --primary-soft: rgba(59,130,246,.18); --delayed-ink: #f87171;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 28px 16px;
+    background:
+      radial-gradient(900px 420px at 8% -6%, rgba(37,99,235,.08), transparent 60%),
+      radial-gradient(700px 360px at 94% 2%, rgba(99,102,241,.07), transparent 55%),
+      var(--canvas);
+    color: var(--ink); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+  }
+  main { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; justify-content: center; }
+  .brand-icon {
+    width: 42px; height: 42px; border-radius: 13px; color: #fff; display: grid; place-items: center;
+    background: linear-gradient(135deg,#2563eb,#4f46e5); box-shadow: 0 6px 16px -4px rgba(37,99,235,.45);
+  }
+  h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.03em; }
+  .brand p { margin: 1px 0 0; font-size: 12px; color: var(--ink-3); font-weight: 500; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; box-shadow: var(--shadow-card); }
+  h2 { margin: 0 0 14px; font-size: 14px; font-weight: 700; }
+  label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 12px; }
+  input {
+    display: block; width: 100%; height: 42px; margin-top: 6px; padding: 0 13px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: var(--surface-soft); color: var(--ink); font: inherit; font-weight: 500;
+  }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--primary-soft); border-color: var(--primary); }
+  .error { display: none; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--delayed-soft); color: var(--delayed-ink); font-size: 13px; font-weight: 700; }
+  .error.show { display: block; }
+  .submit {
+    width: 100%; height: 44px; border: 0; border-radius: 10px; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg,#2563eb,#3b82f6); box-shadow: 0 6px 16px -6px rgba(37,99,235,.65);
+  }
+  .submit:disabled { opacity: .6; cursor: wait; }
+  .hint { margin: -8px 0 14px; font-size: 12px; color: var(--ink-3); }
+  code { background: var(--primary-soft); color: var(--primary); padding: 1px 7px; border-radius: 6px; font-weight: 700; }
+  .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .demo {
+    display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 11px; border-radius: 12px; cursor: pointer;
+    background: var(--surface-soft); border: 1px solid var(--line); color: var(--ink); font: inherit; transition: all .15s ease;
+  }
+  .demo:hover, .demo.active { border-color: var(--primary); transform: translateY(-1px); }
+  .demo.active { background: var(--primary-soft); }
+  .av { width: 34px; height: 34px; flex-shrink: 0; border-radius: 11px; display: grid; place-items: center; color: #fff; font-weight: 800; background: linear-gradient(135deg,#3b82f6,#1d4ed8); }
+  .demo b { display: block; font-size: 13px; }
+  .demo span.sub { display: block; font-size: 11px; color: var(--ink-3); }
+  @media (max-width: 380px) { .demo-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+    </div>
+    <div>
+      <h1>프로젝트 관리 시스템</h1>
+      <p>㈜리오정보기술 · RIO AI PM</p>
+    </div>
+  </div>
+
+  <form class="card" id="login-form">
+    <h2>사원 로그인</h2>
+    <label>아이디<input id="username" name="username" autocomplete="username" required autofocus /></label>
+    <label>비밀번호<input id="password" name="password" type="password" autocomplete="current-password" required /></label>
+    <p class="error" id="error" role="alert"></p>
+    <button class="submit" id="submit" type="submit">로그인</button>
+  </form>
+
+  <section class="card">
+    <h2>데모 계정 빠른 선택</h2>
+    <p class="hint">카드를 누르면 자동 입력됩니다. 초기 비밀번호 <code>rio2026!</code></p>
+    <div class="demo-grid" id="demo-grid"></div>
+  </section>
+</main>
+<script>
+try { if (localStorage.getItem('rio-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+
+const DEMOS = [
+  ['ceo', '김종오', '대표', '관리자'],
+  ['chulsoo', '김철수', '수석 PM', '매니저'],
+  ['younghee', '이영희', '선임', '사원'],
+  ['minjun', '박민준', '책임', '사원'],
+  ['sujin', '정수진', '선임', '사원'],
+  ['donghoon', '최동훈', '주임', '사원'],
+];
+const $ = id => document.getElementById(id);
+$('demo-grid').innerHTML = DEMOS.map(([id, name, title, role]) =>
+  `<button type="button" class="demo" data-id="${id}"><span class="av" aria-hidden="true">${name[0]}</span><span><b>${name} ${title}</b><span class="sub">${id} · ${role}</span></span></button>`
+).join('');
+$('demo-grid').addEventListener('click', e => {
+  const card = e.target.closest('.demo');
+  if (!card) return;
+  document.querySelectorAll('.demo').forEach(d => d.classList.toggle('active', d === card));
+  $('username').value = card.dataset.id;
+  $('password').value = 'rio2026!';
+  $('error').classList.remove('show');
+  $('submit').focus();
+});
+$('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('submit').disabled = true;
+  $('error').classList.remove('show');
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: $('username').value, password: $('password').value }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '로그인에 실패했습니다.');
+    location.href = '/';
+  } catch (err) {
+    $('error').textContent = err instanceof TypeError ? '서버에 연결할 수 없습니다.' : err.message;
+    $('error').classList.add('show');
+    $('submit').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
