@@ -1,0 +1,42 @@
+﻿import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync('RIO-AI-PM.html','utf8');
+const core=html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
+const R=new Function(`${core}\nreturn RIO;`)();
+const s=R.seed('hash',new Date(2026,11,1,9)), before=structuredClone(s);
+const staff=s.users.find(x=>x.username==='younghee'), other=s.users.find(x=>x.username==='chulsoo'), manager={...other,role:'manager'};
+const pid=s.projects[0].id, pname=s.projects[0].name, pid2=s.projects[1].id;
+const blank={start:'09:00',end:'18:00',today:[],plans:[],issues:[],memo:'',legacy:{}};
+const legacy={id:901,user_id:staff.id,date:'2026-11-30',status:'draft',delayed:0,done_text:`• ${pname} · 도면 작성\n• 독립 업무`,progress_text:'• 검토 중',tomorrow_text:`• ${pname} · 승인`,issues_text:'• 확인 요청',memo:'회의',edited_at:'2026-11-30T09:00:00Z'};
+const legacyTable=R.journalTable(s,legacy);
+assert.deepEqual(legacyTable.today.map(x=>[x.project_id,x.text]),[[pid,'도면 작성'],['','독립 업무'],['','검토 중']]);
+assert.equal(legacyTable.plans[0].project_id,pid);assert.equal(legacyTable.issues[0].text,'확인 요청');assert.equal(legacyTable.legacy.done_text,legacy.done_text);
+const one={...blank,today:[{project_id:pid,stage:'설계',text:'도면 작성',progress:'20',hours:'1.5'}],plans:[{project_id:pid,text:'월요일 계획',due:'2026-12-01'}]};
+const two={...blank,today:[{project_id:pid,stage:'설계',text:'검토',progress:'60',hours:'2.25'},{project_id:pid2,stage:'개발',text:'다른 프로젝트',progress:'10',hours:'4'}],plans:[{project_id:pid,text:'최종 계획',due:'2026-12-04'}],issues:[{text:'확인 요청',target:String(other.id),priority:'긴급'}],memo:'회의'};
+const mk=(id,user,date,data)=>({id,user_id:user.id,date,status:'draft',delayed:0,done_text:'',progress_text:'',tomorrow_text:'',issues_text:'',memo:data.memo,edited_at:date+'T09:00:00Z',table_json:JSON.stringify(data)});
+s.journals=[mk(902,staff,'2026-11-30',one),mk(903,staff,'2026-12-04',two),mk(904,other,'2026-12-03',{...blank,today:[{project_id:pid,text:'다른 사람 업무',stage:'',progress:'90',hours:'9'}]}),mk(905,staff,'2026-12-05',{...blank,today:[{project_id:pid,text:'토요일 제외',stage:'',progress:'100',hours:'50'}]})];
+R.stampChanges(before,s,'시험');
+const persisted=R.parseShared(R.serialize(s));assert.deepEqual(R.journalTable(persisted,persisted.journals.find(j=>j.id===903)),two);
+const own=R.journalWeekly(persisted,staff,'2026-12-01');assert.equal(own.start,'2026-11-30');assert.equal(own.end,'2026-12-04');assert(own.groups.every(g=>g.user_id===staff.id));
+const group=own.groups.find(g=>g.project_id===pid);assert.equal(group.hours,3.75);assert.equal(group.progress,'60');assert.deepEqual(group.done,['도면 작성','검토']);assert(group.plans.includes('최종 계획'));assert(!group.plans.includes('월요일 계획'));assert(!group.done.includes('토요일 제외'));
+assert.equal(own.groups.find(g=>g.project_id===pid2).hours,4);assert.deepEqual(own.groups.find(g=>g.project_id===pid2).done,['다른 프로젝트']);
+assert(own.groups.flatMap(g=>g.issues).some(x=>x.text==='확인 요청'&&x.priority==='긴급'&&x.target===String(other.id)));
+const all=R.journalWeekly(persisted,manager,'2026-12-01');assert(all.groups.some(g=>g.user_id===other.id));assert(all.groups.some(g=>g.user_id===staff.id));
+const migrated={...legacy,table_json:JSON.stringify(legacyTable)};assert.equal(R.journalTable(s,migrated).legacy.progress_text,legacy.progress_text);
+console.log('통과: 옛 네 칸 변환과 원문 보관 · 표 직렬화 저장/불러오기 · 월~금 집계 · 시간 합계 · 최신 진척 · 마지막 계획 · 사원/매니저 범위');
+// API 경로에서 각 로그인 사용자의 보고서 범위와 생성 산출물 검증
+const routeState=R.seed('hash',new Date());
+const routeStaff=routeState.users.find(u=>u.username==='younghee'), routeManager=routeState.users.find(u=>u.username==='chulsoo');
+const nowDate=R.isoDate(new Date()), nowN=R.dayNum(nowDate), monday=R.numDay(nowN-((new Date(nowN*86400000).getUTCDay()+6)%7));
+const ownData={...blank,today:[{project_id:pid,text:'사원고유업무',stage:'설계',progress:'45',hours:'2'}]};
+const managerData={...blank,today:[{project_id:pid2,text:'매니저고유업무',stage:'개발',progress:'80',hours:'3'}]};
+routeState.journals=[mk(960,routeStaff,monday,ownData),mk(961,routeManager,monday,managerData)];
+const routeStore={read:()=>structuredClone(routeState),tx(fn){return fn(routeState)}};
+function asUser(u){const session={userId:u.id,hash:u.password_hash,expires:Date.now()+3600000};return {store:routeStore,session:{get:()=>session},getToken:()=>''};}
+const ownRoute=await R.route(asUser(routeStaff),'/api/report');
+assert(ownRoute.journal.lines.some(x=>x.includes('사원고유업무')));assert(!ownRoute.journal.lines.some(x=>x.includes('매니저고유업무')));
+assert.match(ownRoute.markdown,/업무일지에서 가져옴/);assert.match(ownRoute.markdown,/사원고유업무/);assert.doesNotMatch(ownRoute.markdown,/매니저고유업무/);
+const ownHtml=await R.route(asUser(routeStaff),'/api/report/generate',{});assert.match(ownHtml.html,/업무일지에서 가져옴/);assert.match(ownHtml.html,/사원고유업무/);assert.doesNotMatch(ownHtml.html,/매니저고유업무/);
+const managerRoute=await R.route(asUser(routeManager),'/api/report');for(const t of ['사원고유업무','매니저고유업무']) {assert(managerRoute.journal.lines.some(x=>x.includes(t)));assert(managerRoute.markdown.includes(t));}
+const managerHtml=await R.route(asUser(routeManager),'/api/report/generate',{});for(const t of ['사원고유업무','매니저고유업무'])assert(managerHtml.html.includes(t));
+console.log('통과: 보고서 GET 사원/매니저 범위 및 markdown, 수동 생성 HTML 업무일지 포함');

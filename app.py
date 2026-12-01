@@ -1,5 +1,7 @@
 """RIO AI PM 통합 웹서버.  실행: python app.py  →  http://127.0.0.1:8765"""
 import importlib
+import base64
+import mimetypes
 import json
 import os
 import re
@@ -12,6 +14,7 @@ from urllib.parse import urlsplit, parse_qs
 import auth
 import holiday_service
 import notifications
+import folder_api
 from auth import connect
 from db import STAGE_NAMES, init_db
 
@@ -227,6 +230,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self._dispatch("GET")
 
+    def do_OPTIONS(self):
+        if not self.path.startswith('/api/folders/') or not self._folder_origin_ok():
+            return self._send(403, {'ok': False, 'error': '허용되지 않은 요청입니다.'})
+        return self._send(204, b'', headers=[('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'), ('Access-Control-Allow-Headers', 'Content-Type')])
+
+    def _folder_origin_ok(self):
+        origin = self.headers.get('Origin')
+        host = self.headers.get('Host', '').lower()
+        return self.client_address[0] == '127.0.0.1' and host in (f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}') and (not origin or origin == 'null' or origin in (f'http://127.0.0.1:{self.server.server_port}', f'http://localhost:{self.server.server_port}'))
+
     def do_POST(self):
         self._dispatch("POST")
 
@@ -236,6 +249,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        if self.path.startswith('/api/folders/') and self._folder_origin_ok() and self.headers.get('Origin'):
+            self.send_header('Access-Control-Allow-Origin', self.headers['Origin'])
+            self.send_header('Vary', 'Origin')
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
@@ -289,6 +305,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {"ok": False, "error": "서버 내부 오류가 발생했습니다."})
 
     def _route(self, method, path):
+        if path.startswith('/api/folders/'):
+            if not self._folder_origin_ok(): raise ApiError(403, '허용되지 않은 요청입니다.')
+            return self._folders(method, path)
         db = self.server.db_path
         body = self._body() if method == "POST" else {}
         token = self._token()
@@ -386,6 +405,54 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/slack/"):
             return self._slack(key, body, user, db)
         raise ApiError(404, "없는 API입니다.")
+
+    def _folders(self, method, path):
+        body = self._body() if method == 'POST' else {}
+        query = parse_qs(urlsplit(self.path).query)
+        key = (method, path)
+        if key == ('GET', '/api/folders/status'):
+            return self._send(200, {'ok': True, 'root': str(folder_api.initialize())})
+        if key == ('GET', '/api/folders/list'):
+            target = folder_api.safe(query.get('path', [''])[0], allow_root=True)
+            if not target.is_dir(): raise ApiError(404, '경로가 없습니다.')
+            entries = []
+            for item in target.iterdir():
+                folder_api.safe(item.relative_to(folder_api.root()).as_posix())
+                entries.append({'name': item.name, 'kind': 'directory' if item.is_dir() else 'file'})
+            return self._send(200, {'ok': True, 'entries': entries})
+        if key == ('GET', '/api/folders/file'):
+            target = folder_api.safe(query.get('path', [''])[0])
+            if not target.is_file(): raise ApiError(404, '경로가 없습니다.')
+            if target.stat().st_size > 25 * 1024 * 1024: raise ApiError(413, '파일이 25MB를 초과합니다.')
+            data = target.read_bytes()
+            result = {'ok': True, 'name': target.name, 'base64': base64.b64encode(data).decode('ascii'), 'mime': mimetypes.guess_type(target.name)[0] or 'application/octet-stream'}
+            try:
+                result['content'] = data.decode('utf-8')
+            except UnicodeDecodeError:
+                pass
+            return self._send(200, result)
+        if key == ('POST', '/api/folders/create'):
+            return self._send(200, folder_api.create(body.get('name')))
+        if key == ('POST', '/api/folders/complete'):
+            return self._send(200, folder_api.complete(body.get('name'), body.get('date'), body.get('actor', '')))
+        if key == ('POST', '/api/folders/restore'):
+            return self._send(200, folder_api.restore(body.get('path'), body.get('original')))
+        if key == ('POST', '/api/folders/config'):
+            value = body.get('root')
+            if not isinstance(value, str) or not os.path.isabs(value): raise ValueError('절대 경로를 입력하세요.')
+            if os.environ.get('RIO_SHARED_ROOT'): raise ValueError('환경변수 RIO_SHARED_ROOT가 설정되어 있습니다.')
+            new_root = os.path.realpath(value)
+            os.makedirs(new_root, exist_ok=True)
+            folder_api.CONFIG.parent.mkdir(parents=True, exist_ok=True)
+            folder_api.CONFIG.write_text(json.dumps({'root': new_root}, ensure_ascii=False), encoding='utf-8')
+            return self._send(200, {'ok': True, 'root': str(folder_api.initialize())})
+        if key == ('POST', '/api/folders/open'):
+            target = folder_api.safe(body.get('path', ''), allow_root=True)
+            if not target.exists(): raise ApiError(404, '경로가 없습니다.')
+            if os.name != 'nt': raise ApiError(400, '이 기능은 Windows에서만 사용할 수 있습니다.')
+            os.startfile(str(target))
+            return self._send(200, {'ok': True})
+        raise ApiError(404, '없는 API입니다.')
 
     def _notifications(self, key, user, db):
         method, path = key
@@ -485,6 +552,9 @@ class Server(ThreadingHTTPServer):
 
 
 def create_server(host="127.0.0.1", port=8765, db_path=None, start_scheduler=True):
+    if host != "127.0.0.1":
+        raise ValueError("서버는 127.0.0.1에서만 실행할 수 있습니다.")
+    folder_api.initialize()
     init_db(db_path)
     holiday_service.ensure_holiday_tables(db_path)
     notifications.ensure_notification_tables(db_path)

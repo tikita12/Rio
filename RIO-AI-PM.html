@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://slack.com https://apis.data.go.kr; form-action 'none'; base-uri 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://slack.com https://apis.data.go.kr http://127.0.0.1:*; form-action 'none'; base-uri 'none'" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" href="data:," />
 <title>RIO AI PM · 프로젝트 관리 시스템</title>
@@ -1214,9 +1214,31 @@
   .tj-note,.task-row small { color:var(--ink-muted, #64748b); font-size:12px; }
   .tj-group { margin:18px 0 8px; font-size:15px; }
   .task-row small { display:block; }
-  .tj-field { display:block; margin:12px 0; font-weight:700; }
-  .tj-field textarea { display:block; width:100%; min-height:80px; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font:inherit; }
-  .tj-entries { margin-top:16px; }
+  .tj-field { display:block; margin:12px 0; font-weight:700; font-size:13.5px; }
+  .tj-field textarea { display:block; width:100%; min-height:76px; margin-top:6px; padding:10px 12px; border:1px solid var(--line, #cbd5e1); border-radius:8px; font:inherit; font-weight:400; resize:vertical; background:var(--surface, #fff); color:var(--ink-1, #0f172a); }
+  .tj-field textarea::placeholder { color:#94a3b8; }
+  .tj-j-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+  .tj-j-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; font-size:16px; }
+  .tj-j-foot { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:14px; }
+  .tj-fold { margin-top:14px; border-top:1px solid var(--line, #e2e8f0); padding-top:10px; }
+  .tj-fold summary { cursor:pointer; font-weight:700; font-size:13.5px; color:var(--ink-2, #334155); padding:6px 0; }
+  .tj-past-list { display:grid; gap:6px; margin-top:8px; }
+  .tj-past-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--line, #e2e8f0); border-radius:8px; background:var(--surface-soft, #f8fafc); width:100%; text-align:left; cursor:pointer; font:inherit; color:inherit; }
+  .tj-past-row.is-active { border-color:var(--primary, #2563eb); background:var(--primary-soft, #eff6ff); }
+  .tj-adv-body { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+  .tj-board {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .tj-column {min-width:0;background:var(--surface-soft);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .tj-column summary {cursor:pointer;font-weight:800;padding:6px}
+  .tj-drop {min-height:72px;display:grid;gap:8px;align-content:start}
+  .tj-kanban-card {background:var(--surface,white);border:1px solid var(--line);border-radius:10px;padding:10px;overflow-wrap:anywhere}
+  .tj-kanban-card small {display:block;margin:5px 0}
+  .tj-kanban-card.is-overdue {border:2px solid var(--delayed, #dc2626)}
+  .tj-kanban-card.is-today {border:2px solid var(--primary, #2563eb)}
+  .tj-card-meta {display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+  .tj-drag {display:block;cursor:grab;touch-action:none;user-select:none;padding:4px 0}
+  .tj-dragging {opacity:.45}
+  .tj-actions {display:flex;flex-wrap:wrap;gap:5px}
+  @media(max-width:760px) {.tj-board {grid-template-columns:1fr}}
   /* Toast */
   .toast {
     position: fixed;
@@ -1381,6 +1403,49 @@
   .sched-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
   .warn-line { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--delayed-ink); font-weight: 700; }
   #fatal { max-width: 520px; margin: 60px auto; padding: 0 16px; }
+  /* 공용 폴더 (단순 한 화면) */
+  #folders [hidden] { display:none !important; }
+  .pf-wrap, #pf-main-view { display:grid; gap:12px; min-width:0; }
+  .pf-topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; background:var(--surface, #fff); border:1px solid var(--line, #e2e8f0); border-radius:12px; }
+  .pf-conn { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+  .pf-conn-name { font-weight:700; font-size:14px; overflow-wrap:anywhere; }
+  .pf-search-box { display:flex; align-items:center; gap:6px; min-width:0; flex:0 1 240px; max-width:100%; }
+  .pf-search-input { width:100%; min-width:0; padding:7px 10px; font-size:13px; }
+  .card.pf-create-bar { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 14px; }
+  .pf-create-label { font-weight:700; font-size:13.5px; white-space:nowrap; }
+  .pf-create-name { flex:1 1 200px; min-width:0; }
+  .pf-create-id { width:115px; max-width:100%; min-width:0; }
+  .pf-notice { margin:0; padding:8px 12px; border-radius:8px; background:var(--surface-soft, #f8fafc); border:1px solid var(--line, #e2e8f0); font-size:13px; color:var(--ink-2, #334155); overflow-wrap:anywhere; }
+  .pf-sec-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .pf-sec-head h3 { margin:0; font-size:15px; display:flex; align-items:center; gap:6px; }
+  .pf-rows { display:grid; gap:8px; min-width:0; }
+  .pf-row-wrap { border:1px solid var(--line, #e2e8f0); border-radius:10px; background:var(--surface, #fff); overflow:hidden; min-width:0; }
+  .pf-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:11px 12px; min-width:0; }
+  .pf-row-info { min-width:0; flex:1 1 200px; }
+  .pf-row-name { display:block; font-size:14px; font-weight:700; overflow-wrap:anywhere; }
+  .pf-row-meta { display:block; margin-top:2px; font-size:12px; color:var(--ink-3, #64748b); overflow-wrap:anywhere; }
+  .pf-row-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .pf-drawer { border-top:1px solid var(--line, #e2e8f0); background:var(--surface-soft, #f8fafc); padding:10px 12px; min-width:0; }
+  .pf-drawer-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; font-size:12.5px; color:var(--ink-2, #475569); overflow-wrap:anywhere; }
+  .pf-file-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+  .pf-file-item { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; border-radius:7px; background:var(--surface, #fff); border:1px solid var(--line, #e2e8f0); min-width:0; }
+  .pf-file-btn { background:none; border:0; padding:2px 0; font:inherit; font-size:13px; color:inherit; cursor:pointer; text-align:left; overflow-wrap:anywhere; min-width:0; }
+  .pf-file-btn:hover { text-decoration:underline; }
+  .pf-file-meta { font-size:11.5px; color:var(--ink-3, #64748b); white-space:nowrap; }
+  .pf-preview { margin-top:10px; padding:10px; border:1px solid var(--line, #cbd5e1); border-radius:8px; background:var(--surface, #fff); min-width:0; overflow-wrap:anywhere; }
+  .pf-preview pre { margin:8px 0 0; max-height:280px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; background:var(--surface-soft, #f8fafc); padding:8px; border-radius:6px; }
+  .pf-preview img { display:block; max-width:100%; height:auto; margin-top:8px; border-radius:6px; }
+  .pf-archived-card summary { cursor:pointer; font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; }
+  .pf-archived-card .pf-rows { margin-top:10px; }
+  .pf-search-view { display:grid; gap:8px; min-width:0; }
+  @media(max-width:600px) {
+    .pf-search-box { flex:1 1 100%; }
+    .pf-create-id { width:100%; }
+    .pf-create-bar button { width:100%; }
+    .pf-row-actions { width:100%; justify-content:flex-end; }
+  }
+
+.jt-section{margin:20px 0}.jt-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;padding:10px;border:1px solid var(--border);border-radius:8px;margin:8px 0}.jt-row label{display:flex;flex-direction:column;min-width:0;gap:4px}.jt-row input,.jt-row select{min-width:0;width:100%}.jt-row input::placeholder,textarea::placeholder{color:#999}@media(max-width:600px){.jt-row{display:flex;flex-direction:column;align-items:stretch}.tj-j-head{flex-wrap:wrap}.tj-j-head label{max-width:100%}}
 </style>
 </head>
 <body>
@@ -1454,6 +1519,7 @@
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tasks">카드 / 체크리스트 <span class="tab-badge" id="tab-cl-badge">-</span></button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="report">주간 보고서</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="slack">Slack AI 자동화 <span class="tab-badge" id="tab-slack-badge">-</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="folders">공용 폴더</button>
       </nav>
     </div>
   </header>
@@ -1634,6 +1700,47 @@
         </div>
       </div>
     </section>
+    <section id="folders" class="tab-content">
+      <div class="pf-wrap">
+        <div class="pf-topbar">
+          <div class="pf-conn">
+            <span class="pf-conn-name" id="project-folder-status">연결된 폴더 없음</span>
+            <button type="button" class="btn sm" id="project-folder-connect">폴더 연결</button>
+            <button type="button" class="btn sm primary" id="project-folder-permission" hidden>권한 허용</button>
+          </div>
+          <form id="pf-create-form" class="pf-create-bar">
+            <span class="pf-create-label">+ 새 프로젝트</span>
+            <input type="text" class="field pf-create-name" name="name" placeholder="프로젝트 이름 입력" required maxlength="80" autocomplete="off">
+            <input type="text" class="field pf-create-id" name="id" placeholder="번호 (자동)" pattern="[A-Za-z0-9_\-]{0,20}" maxlength="20" autocomplete="off" title="비우면 번호가 자동으로 붙습니다">
+            <button type="submit" class="btn primary" id="pf-create-btn">만들기</button>
+          </form>
+          <div class="pf-search-box">
+            <input type="search" class="field pf-search-input" id="pf-search" placeholder="🔍 파일 검색" aria-label="파일 검색" autocomplete="off">
+            <button type="button" class="btn sm" id="pf-search-clear" hidden aria-label="검색 지우기">✕</button>
+          </div>
+        </div>
+        <div id="pf-search-view" class="card pf-search-view" hidden>
+          <div class="pf-sec-head">
+            <strong id="pf-search-title">검색 결과</strong>
+            <span class="tj-note" id="pf-search-status" role="status"></span>
+          </div>
+          <div id="pf-search-results"></div>
+          <div id="pf-search-preview" class="pf-preview" hidden></div>
+        </div>
+        <div id="pf-main-view">
+
+          <p id="project-folder-progress" class="pf-notice" role="status" hidden></p>
+          <article class="card pf-list-card">
+            <div class="pf-sec-head"><h3>진행 중 프로젝트 <span class="chip" id="pf-active-count">0</span></h3></div>
+            <div id="project-folder-list" class="pf-rows"></div>
+          </article>
+          <details class="card pf-archived-card" id="pf-archived-details">
+            <summary>완료된 프로젝트 <span class="chip" id="pf-archived-count">0</span></summary>
+            <div id="pf-archived-list" class="pf-rows"></div>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
   <div class="data-bar"><span>데이터는 이 브라우저(연결했다면 공유 파일)에만 있습니다. 백업을 자주 내려받아 주세요.</span>
       <button type="button" class="btn sm" data-action="backup">백업 내려받기(JSON)</button>
@@ -1710,6 +1817,7 @@
         <button type="button" class="btn" data-action="save-file" data-nofs hidden>파일로 저장</button>
       </div>
     </div>
+    <div class="set-block"><strong>공용 폴더 위치</strong><p id="folder-setting-path"></p><div class="row" style="flex-wrap:wrap"><input id="folder-setting-input" class="field grow" aria-label="공용 폴더 경로"><button type="button" class="btn" id="folder-setting-save">경로 저장</button></div></div>
     <div class="set-block"><strong>백업</strong>
       <div class="row" style="flex-wrap:wrap">
         <button type="button" class="btn" data-action="backup">백업 내려받기(JSON)</button>
@@ -1891,9 +1999,9 @@ function validateState(input) {
     deleted: table('deleted', { table: v => Object.keys(TABLES).includes(v), key: S }),
     runs: table('runs', { key: S, client: S }),
     users: table('users', { id: I, username: S, name: S, role: E(ROLES), title: S, dept: S, slack_user_id: S, password_hash: S, is_active: B, created_at: S }),
-    projects: table('projects', { id: v => S(v) && /^[\w-]{1,20}$/.test(v), name: S, client: S, line_type: S, owner_name: S, due_date: D, report_type: S, status: E(STATUSES), progress: N, updated_at: S }),
+    projects: table('projects', { id: v => S(v) && /^[\w-]{1,20}$/.test(v), name: S, client: S, line_type: S, owner_name: S, participants: v => Array.isArray(v) && v.every(x => S(x) || I(x) || (x && typeof x === 'object' && (S(x.name) || I(x.id)))), due_date: D, report_type: S, status: E(STATUSES), progress: N, folder_state: S, folder_name: S, archive_date: S, updated_at: S }),
     stages: table('stages', { id: I, project_id: S, stage_order: I, stage_name: S, doc_name: S, status: E(STATUSES), doc_submitted: B, updated_at: S }),
-    checklist: table('checklist', { id: I, project_id: S, stage_name: S, title: S, done: B, assignee: S, due_on: v => v === '' || D(v), completed_at: S, updated_at: S }),
+    checklist: table('checklist', { id: I, project_id: S, stage_name: S, title: S, task_status: E(['todo','progress','done']), done: B, assignee: S, due_on: v => v === '' || D(v), completed_at: S, updated_at: S }),
     logs: table('logs', { id: I, actor_name: S, project_id: S, title: S, description: S, source: S, created_at: S }),
     messages: table('messages', { id: I, channel_id: S, sender_name: S, text: S, slack_ts: S, analyzed: B, created_at: S }),
     confirmations: table('confirmations', { id: I, source_message_id: I, channel_id: S, project_id: S, stage_name: S, proposed_status: S, ai_reason: S, bot_message: S, slack_ts: S, status: S, responder_name: S, reply_text: S, applied_summary: S, created_at: S, replied_at: S }),
@@ -1901,9 +2009,9 @@ function validateState(input) {
     slackConfig: shape(input.slackConfig, { channel_id: S, channel_name: S, daily_time: T, enabled: B, last_run_date: S, since: S }, 'slackConfig'),
     holidaySync: shape(input.holidaySync, { mode: E(['fallback', 'live']), last_synced_at: S, synced_years: v => Array.isArray(v) && v.every(S), last_error: S, live: Array.isArray }, 'holidaySync'),
     reportSchedule: shape(input.reportSchedule, { enabled: B, weekday: E([0, 1, 2, 3, 4, 5, 6]), time: T, since: S, last_key: S }, 'reportSchedule'),
-    todos: table('todos', { id: I, owner_id: I, title: S, due_date: v => v === '' || D(v), project_id: S, done: B, completed_at: S }),
+    todos: table('todos', { id: I, owner_id: I, title: S, task_status: E(['todo','progress','done']), due_date: v => v === '' || D(v), project_id: S, done: B, completed_at: S }),
     activities: table('activities', { id: I, user_id: I, at: S, kind: S, ref: S, text: S, project_id: S }),
-    journals: table('journals', { id: I, user_id: I, date: D, status: E(['draft','submitted']), delayed: B, done_text: S, progress_text: S, tomorrow_text: S, issues_text: S, memo: S, edited_at: S }),
+    journals: table('journals', { id: I, user_id: I, date: D, status: E(['draft','submitted']), delayed: B, done_text: S, progress_text: S, tomorrow_text: S, issues_text: S, memo: S, edited_at: S, table_json: S }),
     journalSettings: table('journalSettings', { id: I, user_id: I, time: T, since: D }),
     reportHistory: table('reportHistory', { id: I, created_at: S, period: S, kind: E(['manual', 'auto', 'late']), name: v => S(v) && !/[\\/:*?"<>|]/.test(v), data: v => v && typeof v === 'object' }),
   };
@@ -2107,8 +2215,18 @@ function monthWorkingDays(state, year, month, today) {
    항목: assignee(배정자) · due_on(항목 마감일) · completed_at(완료 시각, 미완료면 '').
    checklists()의 due_date·owner_name은 프로젝트 값이다. */
 function setDone(item, done, ts) {
+  item.task_status = done ? 'done' : (item.task_status === 'done' ? 'todo' : (item.task_status || 'todo'));
   if (done !== item.done) item.completed_at = done ? ts : '';
   Object.assign(item, { done, updated_at: ts });
+}
+function taskProjectMember(state, p, user) {
+  return p.owner_name === user.name || (Array.isArray(p.participants) && p.participants.some(x => x === user.name || x === user.id || (x && (x.name === user.name || x.id === user.id))));
+}
+function taskProjectIds(state, viewer, selected = viewer.id) {
+  if (viewer.role !== 'admin') selected = viewer.id;
+  if (selected === 'all') return new Set(state.projects.map(p => p.id));
+  const user = state.users.find(u => u.id === Number(selected));
+  return new Set(user ? state.projects.filter(p => taskProjectMember(state, p, user)).map(p => p.id) : []);
 }
 function checklists(state) {
   const byId = new Map(state.projects.map(p => [p.id, p]));
@@ -2206,7 +2324,7 @@ function weeklyReport(state, now = new Date()) {
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATUS_LABEL = { complete: '완료', progress: '진행 중', delayed: '지연', pending: '대기' };
-const reportSnapshot = r => ({ period: r.period, kpi: r.kpi, completed: r.completed, in_progress: r.in_progress, attention: r.attention,
+const reportSnapshot = r => ({ journal: r.journal || null, period: r.period, kpi: r.kpi, completed: r.completed, in_progress: r.in_progress, attention: r.attention,
   summary: r.summary, activity: r.activity, stage_progress: r.stage_progress,
   projects: r.projects.map(p => ({ id: p.id, name: p.name, client: p.client, owner_name: p.owner_name, due_date: p.due_date, progress: p.progress,
     status: p.status === 'complete' ? 'complete' : isDelayed(p) ? 'delayed' : 'progress', d_day: p.d_day })) });
@@ -2255,14 +2373,15 @@ thead{display:none}tr{display:block;border-bottom:1px solid #dfe3f0;padding:8px 
 <h2>프로젝트 현황</h2><table><thead><tr><th>프로젝트</th><th>고객사</th><th>담당</th><th>마감</th><th>상태</th><th>진행률</th></tr></thead><tbody>${d.projects.map(p =>
     `<tr><td data-l="과제"><strong>${esc(p.id)} ${esc(p.name)}</strong></td><td data-l="고객사">${esc(p.client)}</td><td data-l="담당">${esc(p.owner_name)}</td><td data-l="마감">${esc(p.due_date)}</td><td data-l="상태" class="s-${esc(p.status)}">${esc(STATUS_LABEL[p.status] || p.status)}</td><td data-l="진행률">${esc(p.progress)}%</td></tr>`).join('')}</tbody></table>
 <h2>최근 7일 활동</h2>${list(d.activity)}
+${d.journal ? `<h2>업무일지에서 가져옴 (${esc(d.journal.start)} ~ ${esc(d.journal.end)})</h2>${d.journal.lines.map(line=>`<p>${esc(line)}</p>`).join('') || '<p>업무일지가 없습니다.</p>'}` : ''}
 <footer>이 보고서는 보고서를 만든 브라우저에 저장된 데이터로 자동 집계했습니다.</footer>
 </div></main></body></html>
 `;
 }
 
 /* 보고서를 만들어 기록(최근 5개)에 남긴다 */
-function recordReport(state, kind, now = new Date()) {
-  const r = weeklyReport(state, now);
+function recordReport(state, kind, now = new Date(), viewer = null) {
+  const r = viewer ? reportForViewer(state,viewer,now) : reportForViewer(state,{role:'admin'},now);
   const entry = { id: nextId(state.reportHistory), created_at: stamp(now), period: r.period, kind,
     name: `주간보고서-${isoDate(now)}.html`, data: reportSnapshot(r) };
   state.reportHistory = [entry, ...state.reportHistory].slice(0, HISTORY_MAX);
@@ -2681,7 +2800,7 @@ async function route(ctx, rawPath, body) {
       return result;
     });
   }
-  if (key === 'GET /api/report') return weeklyReport(state);
+  if (key === 'GET /api/report') return reportForViewer(state,user,now);
 
   /* 보고서 예약 · 기록 · 대표 Slack DM */
   const isRealSlackId = id => /^U[A-Z0-9]{8,}$/.test(String(id || '').trim());
@@ -2721,9 +2840,10 @@ async function route(ctx, rawPath, body) {
       return { ok: true };
     });
   }
-  if (key === 'POST /api/report/generate') return store.tx(s => { const e = recordReport(s, 'manual'); return { ok: true, name: e.name, html: reportHtml(e.data, e.created_at, e.kind) }; });
+  if (key === 'POST /api/report/generate') return store.tx(s => { const e = recordReport(s, 'manual', now, user); return { ok: true, name: e.name, html: reportHtml(e.data, e.created_at, e.kind) }; });
   if ((m = /^\/api\/report\/history\/(\d{1,17})$/.exec(path)) && method === 'GET') {
     const e = state.reportHistory.find(h => h.id === Number(m[1]));
+    if (user.role === 'member') throw new ApiError(403, '본인 범위의 보고서를 새로 생성해 주세요.');
     if (!e) throw new ApiError(404, '보고서 기록이 없습니다.');
     return { name: e.name, html: reportHtml(e.data, e.created_at, e.kind) };
   }
@@ -2802,12 +2922,45 @@ async function route(ctx, rawPath, body) {
 }
 
 /* 개인 할 일 · 업무일지: 공유 파일의 일반 레코드로 저장 */
-function upgradeJournal(s) { for (const k of ['todos','activities','journals','journalSettings']) if (s[k] === undefined) s[k]=[]; return s; }
+function upgradeJournal(s) {
+  if (Array.isArray(s.projects)) s.projects=s.projects.map(p=>({folder_state:'unknown',folder_name:'',archive_date:'',...p}));
+  for (const k of ['todos','activities','journals','journalSettings']) if (s[k] === undefined) s[k]=[];
+  if (Array.isArray(s.projects)) s.projects=s.projects.map(p=>({...p,participants:p.participants===undefined?[]:p.participants}));
+  if (Array.isArray(s.journals)) s.journals=s.journals.map(j=>({table_json:'',...j}));
+  for (const k of ['todos','checklist']) if (Array.isArray(s[k])) s[k]=s[k].map(x=>({...x,task_status:x.done?'done':(['todo','progress'].includes(x.task_status)?x.task_status:'todo')}));
+  return s;
+}
+function journalTable(s,j) {
+  if (j.table_json) { try { const v=JSON.parse(j.table_json); if(v && Array.isArray(v.today) && Array.isArray(v.plans) && Array.isArray(v.issues)) return v; } catch (_) {} throw new Error('업무일지 표 데이터가 손상되어 열 수 없습니다. 원본을 보존하고 백업을 확인해 주세요.'); }
+  const parse = text => String(text||'').split(/\r?\n/).map(x=>x.trim().replace(/^[•*\-]\s*/, '')).filter(Boolean).map(x=>{const parts=x.split(' · '), p=parts.length>1?s.projects.find(p=>p.name===parts[0]):null; return {project_id:p?.id||'', text:p?parts.slice(1).join(' · '):x};});
+  return {start:'09:00',end:'18:00',today:[...parse(j.done_text),...parse(j.progress_text)].map(x=>({...x,stage:'',progress:'',hours:''})),plans:parse(j.tomorrow_text).map(x=>({...x,due:''})),issues:parse(j.issues_text).map(x=>({text:x.text,target:'',priority:'보통'})),memo:j.memo||'',legacy:{done_text:j.done_text||'',progress_text:j.progress_text||'',tomorrow_text:j.tomorrow_text||'',issues_text:j.issues_text||''}};
+}
+function journalWeekly(s, viewer, date=isoDate(new Date())) {
+  const n=dayNum(date), start=n-((new Date(n*86400000).getUTCDay()+6)%7), end=start+4;
+  const js=s.journals.filter(j=>dayNum(j.date)>=start&&dayNum(j.date)<=end&&(['admin','manager'].includes(viewer.role)||j.user_id===viewer.id)).sort((a,b)=>a.date.localeCompare(b.date)||(a.edited_at||'').localeCompare(b.edited_at||''));
+  const groups=new Map(), last=new Map(), latestTasks=new Map();
+  const get=(uid,pid)=>{const key=uid+'|'+pid;if(!groups.has(key))groups.set(key,{user_id:uid,project_id:pid,done:[],hours:0,progress:'',plans:[],issues:[]});return groups.get(key);};
+  for(const j of js){const t=journalTable(s,j);last.set(j.user_id,t);for(const row of t.today){const g=get(j.user_id,row.project_id||'');if(row.text){g.done.push(row.text);latestTasks.set(j.user_id+'|'+(row.project_id||'')+'|'+row.text,{uid:j.user_id,...row});}g.hours+=Number(row.hours)||0;if(row.progress!==''&&row.progress!=null)g.progress=row.progress;}for(const row of t.issues)if(row.text)get(j.user_id,'').issues.push(row);}
+  for(const [uid,t] of last) for(const row of t.plans) if(row.text)get(uid,row.project_id||'').plans.push(row.text);
+  for(const row of latestTasks.values()) if(row.progress!==''&&row.progress!=null&&Number(row.progress)<100){const g=get(row.uid,row.project_id||'');if(!g.plans.includes(row.text))g.plans.push(row.text);}
+  for(const u of s.users.filter(u=>last.has(u.id))) { for(const c of s.checklist.filter(c=>c.assignee===u.name&&!c.done)) {const g=get(u.id,c.project_id);if(!g.plans.includes(c.title))g.plans.push(c.title);} for(const t of s.todos.filter(t=>t.owner_id===u.id&&!t.done)){const g=get(u.id,t.project_id||'');if(!g.plans.includes(t.title))g.plans.push(t.title);} }
+  return {start:numDay(start),end:numDay(end),groups:[...groups.values()]};
+}
+function reportForViewer(state, viewer, now=new Date()) {
+  let scoped=state;
+  if(viewer.role==='member') {
+    const ids=new Set(state.projects.filter(p=>taskProjectMember(state,p,viewer)||state.checklist.some(c=>c.project_id===p.id&&c.assignee===viewer.name)).map(p=>p.id));
+    scoped={...state,projects:state.projects.filter(p=>ids.has(p.id)),stages:state.stages.filter(x=>ids.has(x.project_id)),checklist:state.checklist.filter(x=>x.assignee===viewer.name),logs:state.logs.filter(x=>x.actor_name===viewer.name)};
+  }
+  const r=weeklyReport(scoped,now), jw=journalWeekly(state,viewer,isoDate(now));
+  const lines=jw.groups.map(g=>`${state.users.find(u=>u.id===g.user_id)?.name||'알 수 없음'} · ${state.projects.find(p=>p.id===g.project_id)?.name||'프로젝트 없음'} | 한 일: ${g.done.join(', ')||'없음'} | 총 시간: ${g.hours}h | 진척: ${g.progress===''?'미입력':g.progress+'%'} | 다음 주 계획: ${g.plans.join(', ')||'없음'} | 이슈·요청: ${g.issues.map(i=>i.text+' ('+(state.users.find(u=>String(u.id)===String(i.target))?.name||'대상 미지정')+' · '+i.priority+')').join(', ')||'없음'}`);
+  r.journal={start:jw.start,end:jw.end,lines}; r.markdown+=`\n## 업무일지에서 가져옴 (${jw.start} ~ ${jw.end})\n`+(lines.length?lines.map(x=>'- '+x).join('\n'):'- 없음')+'\n'; return r;
+}
 function journalVisible(s, viewer, selected=viewer.id) {
-  if (!['admin','manager'].includes(viewer.role)) selected=viewer.id;
+  if (viewer.role !== 'admin') selected=viewer.id;
   const people=selected==='all'?s.users:s.users.filter(u=>u.id===Number(selected));
   return people.flatMap(u=>{
-    const projects=new Set(s.projects.filter(p=>p.owner_name===u.name).map(p=>p.id));
+    const projects=taskProjectIds(s,viewer,u.id);
     return [...s.checklist.filter(c=>projects.has(c.project_id)&&c.assignee===u.name).map(c=>({...c,source:'checklist',owner_id:u.id,due_date:c.due_on})),
       ...s.todos.filter(t=>t.owner_id===u.id).map(t=>({...t,source:'todo'}))];
   });
@@ -2854,7 +3007,61 @@ async function scheduledJournals(ctx,now=new Date()) {
   return count;
 }
 
-return { upgradeJournal, journalVisible, journalGroups, journalBusiness, journalNext, journalDiff, journalDraft, journalDue, scheduledJournals, dayNum, numDay, STAGE_NAMES, INITIAL_PASSWORD, WEEKDAYS, ApiError, esc, isoDate, stamp, pyRound, hashPassword, verifyPassword, seed, validateState,
+function nextProjectId(s) {
+  const nums = [
+    ...(s.projects || []).map(p => Number(p.id)),
+    ...(s.deleted || []).filter(d => d.table === 'projects').map(d => Number(d.key))
+  ].filter(n => Number.isInteger(n) && n > 0);
+  return String((nums.length ? Math.max(...nums) : 200) + 1);
+}
+function journalAppendUnique(text, lines) {
+  const existing = String(text || '').split(/\r?\n/);
+  const key = x => String(x || '').trim().replace(/^[•*\-]\s*/, '').trim();
+  const seen = new Set(existing.map(key).filter(Boolean));
+  for (const line of lines || []) {
+    const value = key(line);
+    if (value && !seen.has(value)) {
+      existing.push('• ' + value);
+      seen.add(value);
+    }
+  }
+  return existing.join('\n').replace(/^\n+/, '');
+}
+function journalTaskLine(s, t) {
+  const project = (s.projects || []).find(p => String(p.id) === String(t.project_id));
+  return project ? `${project.name} · ${t.title}` : t.title;
+}
+function collectMyWork(s, user, date = isoDate(new Date())) {
+  if (!user) return { done_text: [], progress_text: [], tomorrow_text: [], issues_text: [] };
+  const items = journalVisible(s, user, user.id);
+  const done_text = [], progress_text = [], tomorrow_text = [], issues_text = [];
+  const doneTitles = new Set();
+  for (const t of items) {
+    const line = journalTaskLine(s, t);
+    if (t.done) {
+      const compDate = t.completed_at ? isoDate(new Date(t.completed_at)) : date;
+      if (compDate === date) { done_text.push(line); doneTitles.add(t.title); }
+    } else if (t.task_status === 'progress') {
+      progress_text.push(line);
+      if (t.due_date && t.due_date < date) issues_text.push(`${line} (마감 지연 ${t.due_date})`);
+    } else {
+      if (t.due_date && t.due_date < date) issues_text.push(`${line} (마감 지연 ${t.due_date})`);
+      else tomorrow_text.push(t.due_date ? `${line} (${t.due_date})` : line);
+    }
+  }
+  const events = (s.activities || []).filter(a => a.user_id === user.id && isoDate(new Date(a.at)) === date);
+  for (const a of events) {
+    if (['check', 'todo_done'].includes(a.kind)) {
+      const rawTitle = String(a.text || '').replace(/\s*완료$/, '').trim();
+      if (rawTitle && !doneTitles.has(rawTitle)) done_text.push(a.text);
+    } else if (a.kind === 'card_status' && /delayed|막힘/.test(a.text)) {
+      issues_text.push(a.text);
+    }
+  }
+  return { done_text, progress_text, tomorrow_text, issues_text };
+}
+
+return { journalTable, journalWeekly, upgradeJournal, taskProjectMember, taskProjectIds, journalVisible, journalGroups, journalBusiness, journalNext, journalDiff, journalDraft, journalDue, scheduledJournals, nextProjectId, journalAppendUnique, journalTaskLine, collectMyWork, dayNum, numDay, STAGE_NAMES, STAGE_DOCS, INITIAL_PASSWORD, WEEKDAYS, ApiError, esc, isoDate, stamp, pyRound, hashPassword, verifyPassword, seed, validateState,
   listHolidays, businessDays, monthWorkingDays, dashboard, checklists, toggleChecklist, weeklyReport, reportSnapshot, reportHtml, recordReport,
   lastOccurrence, nextOccurrence, reportDue, runReportSchedule, slackDue, refreshNotifications, listNotifications, notifyEvent,
   mergeState, stampChanges, findConflicts, serialize, parseShared, syncShared, claimRun, releaseRun, scheduledReport, scheduledSlack,
@@ -2862,6 +3069,9 @@ return { upgradeJournal, journalVisible, journalGroups, journalBusiness, journal
 })();
 </script>
 <script>
+
+
+
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2885,7 +3095,7 @@ function notify(msg) {
 
 // 서버 대신 같은 경로를 브라우저 안에서 처리한다
 async function api(path, body) {
-  try { return await RIO.route(ctx, path, body); }
+  try { const result=await RIO.route(ctx, path, body); if(path==='/api/slack/reply') await archiveReplyProjects([result]); if(path==='/api/slack/poll') await archiveReplyProjects(result.results||[]); return result; }
   catch (e) {
     if (e.status === 401 && path !== '/api/auth/login') showLogin();
     throw e;
@@ -2920,7 +3130,8 @@ function renderDashboard() {
   const s = dash.summary;
   $('brand-sub').textContent = `㈜리오정보기술 · ${s.total}개 프로젝트 통합 워크스페이스 · ${dash.today}`;
   $('tab-dash-badge').textContent = s.total;
-  $('tab-cl-badge').textContent = `${dash.checklist.done}/${dash.checklist.total}`;
+  const checks = store.read().checklist.filter(c => RIO.taskProjectIds(store.read(), me, taskPerson || me.id).has(c.project_id));
+  $('tab-cl-badge').textContent = `${checks.filter(c => c.done).length}/${checks.length}`;
 
   const C = 91.1;
   let offset = 0;
@@ -3091,7 +3302,10 @@ function download(content, name, type) {
 
 /* ══ 카드 · 체크리스트 화면 (이 구역에 모아 둔다) ══ */
 async function loadChecklists() {
-  const { items } = await api('/api/checklists');
+  const result = await api('/api/checklists');
+  const ids = RIO.taskProjectIds(store.read(), me, taskPerson || me.id);
+  const items = result.items.filter(i => ids.has(i.project_id));
+  $('tab-cl-badge').textContent = `${items.filter(i => i.done).length}/${items.length}`;
   const groups = {};
   items.forEach(i => (groups[i.project_id] ||= []).push(i));
   $('cl-grid').innerHTML = Object.values(groups).map(list => {
@@ -3099,10 +3313,11 @@ async function loadChecklists() {
     return `<article class="card"><div class="card-header" style="margin-bottom:10px"><h3 class="card-title" style="font-size:15px">${esc(p.project_id)} ${esc(p.project_name)}</h3><span class="chip primary">${esc([...new Set(list.map(i => i.stage_name))].join(' · '))} 단계</span></div>
       <div class="cl-card-meta"><span>담당자: ${esc(p.owner_name)} · 마감: ${esc(p.due_date)}</span><strong>${done} / ${list.length}</strong></div>
       <div class="sp-track"><div class="sp-fill" style="width:${pct}%;background:var(--${pct === 100 ? 'complete' : 'primary'})"></div></div>
-      <div class="task-list">${list.map(i => `<label class="task-row ${i.done ? 'is-done' : ''}"><input type="checkbox" data-id="${i.id}" ${i.done ? 'checked' : ''}/><div><div class="task-title">${esc(i.title)}</div><div class="task-sub">${esc(i.stage_name)} 단계 · 담당 ${esc(i.assignee || p.owner_name)}${i.due_on ? ` · 마감 ${esc(i.due_on)}` : ''}${i.done && i.completed_at ? ` · 완료 ${esc(i.completed_at.slice(5, 16))}` : ''}</div></div></label>`).join('')}</div></article>`;
-  }).join('') || '<div class="empty">체크리스트 항목이 없습니다.</div>';
+      <div class="task-list">${list.map(i => `<label class="task-row ${i.done ? 'is-done' : ''}"><input type="checkbox" data-id="${i.id}" ${i.done ? 'checked' : ''}/><div><div class="task-title">${esc(i.title)}</div><div class="task-sub">${esc(i.stage_name)} 단계 · 담당 ${esc(i.assignee || p.owner_name)}${i.due_on ? ` · 마감 ${esc(i.due_on)}` : ''}${i.done && i.completed_at ? ` · 완료 ${esc(i.completed_at.slice(5, 16))}` : ''}</div></div></label>${i.assignee===me.name?`<button type="button" class="btn sm" data-cl-journal="${i.id}">일지에 넣기</button>`:''}`).join('')}</div></article>`;
+  }).join('') || '<div class="empty">담당하거나 참여하는 프로젝트의 체크리스트가 없습니다.</div>';
 }
 
+$('cl-grid').addEventListener('click', e => {const button=e.target.closest('[data-cl-journal]');if(button)run(()=>window.journalAddTaskToJournal('checklist',Number(button.dataset.clJournal)));});
 $('cl-grid').addEventListener('change', e => {
   const box = e.target.closest('input[data-id]');
   if (!box) return;
@@ -3113,33 +3328,175 @@ $('cl-grid').addEventListener('change', e => {
   });
 });
 /* 카드 탭: 내 할 일 · 업무일지 */
-let taskView='project', taskPerson='', chosenJournal='', journalEditing=false;
-function ensureJournalSetting(){store.tx(s=>{if(!s.journalSettings.some(x=>x.user_id===me.id))s.journalSettings.push({id:me.id,user_id:me.id,time:'18:00',since:RIO.isoDate(new Date())});});}
-function renderTaskViews(){
- if(!me || journalEditing)return;
- const s=store.read(), privileged=['admin','manager'].includes(me.role), selected=privileged?(taskPerson||String(me.id)):String(me.id), people=s.users.filter(x=>x.is_active);
- const items=RIO.journalVisible(s,me,selected), groups=RIO.journalGroups(items,RIO.isoDate(new Date()));
- const rows=s.journals.filter(j=>privileged?(selected==='all'||j.user_id===Number(selected)):j.user_id===me.id).sort((a,b)=>b.date.localeCompare(a.date)||a.user_id-b.user_id);
- if(!rows.some(j=>String(j.id)===chosenJournal))chosenJournal=String(rows[0]?.id||'');
- const j=rows.find(x=>String(x.id)===chosenJournal), owner=id=>s.users.find(u=>u.id===id)?.name||'알 수 없음';
- const selector=privileged?`<label>사람 선택 <select id="tj-person"><option value="all" ${selected==='all'?'selected':''}>전체</option>${people.map(u=>`<option value="${u.id}" ${selected===String(u.id)?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>`:'';
- $('tj-controls').innerHTML=selector;
- if($('tj-person'))$('tj-person').onchange=e=>{taskPerson=e.target.value;chosenJournal='';renderTaskViews()};
- const myProjects=s.projects.filter(p=>p.owner_name===me.name);
- $('tj-todos').innerHTML=`<div class="card"><h3>내 할 일</h3><p class="tj-note">공유 파일을 열 수 있는 사람은 개인 할 일도 읽을 수 있음</p>${myProjects.length?'':'<p>본인이 담당한 프로젝트가 없습니다. 개인 할 일은 추가할 수 있습니다.</p>'}<form id="tj-add" class="tj-line"><input name="title" aria-label="개인 할 일 제목" placeholder="개인 할 일 제목" required><input name="due_date" type="date" aria-label="마감일"><select name="project_id" aria-label="연결 카드"><option value="">연결 카드 없음</option>${myProjects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><button class="btn primary">추가</button></form>
- ${Object.entries(groups).map(([label,arr])=>`<h3 class="tj-group">${label} <span class="chip">${arr.length}</span></h3>${arr.length?arr.map(t=>`<label class="task-row"><input type="checkbox" data-tj-source="${t.source}" data-tj-id="${t.id}" ${t.done?'checked':''} ${t.owner_id!==me.id?'disabled':''}><span>${esc(t.title)} <small>${esc(t.due_date||'마감일 없음')} · ${esc(owner(t.owner_id))}${t.project_id?' · '+esc(s.projects.find(p=>p.id===t.project_id)?.name||t.project_id):''}</small></span></label>`).join(''):'<p class="tj-note">항목 없음</p>'}`).join('')}</div>`;
- $('tj-journals').innerHTML=`<div class="card"><h3>업무일지</h3><p class="tj-note">영업일에 생성합니다. 놓친 날은 사용 시작일부터 최근 5영업일까지만 지연 생성합니다.</p><label>내 자동 생성 시각 <input id="tj-time" type="time" value="${esc(s.journalSettings.find(x=>x.user_id===me.id)?.time||'18:00')}"></label><div class="tj-line tj-entries">${rows.map(x=>`<button type="button" class="btn sm ${String(x.id)===chosenJournal?'primary':''}" data-journal="${x.id}">${esc(x.date)} · ${esc(owner(x.user_id))} · ${x.status==='submitted'?'제출':'초안'}${x.delayed?' · 지연 생성':''}</button>`).join('')||'<p>생성된 일지가 없습니다.</p>'}</div>
- ${j?`<form id="tj-journal"><h3>${esc(j.date)} · ${esc(owner(j.user_id))} <span class="chip">${j.status==='submitted'?'제출':'초안'}</span></h3><p class="tj-note">수정 시각 ${esc(j.edited_at?new Date(j.edited_at).toLocaleString('ko-KR'):'-')}</p>${[['done_text','오늘 한 일'],['progress_text','진행 중'],['tomorrow_text','내일 할 일'],['issues_text','이슈'],['memo','메모']].map(([k,v])=>`<label class="tj-field">${v}<textarea name="${k}" ${j.user_id!==me.id?'readonly':''}>${esc(j[k])}</textarea></label>`).join('')}<div class="tj-line">${j.user_id===me.id?'<button class="btn" name="action" value="save">저장</button><button class="btn primary" name="action" value="submit">제출</button>':''}<button type="button" class="btn" data-tj-export="copy">복사</button><button type="button" class="btn" data-tj-export="day">HTML 하루</button><button type="button" class="btn" data-tj-export="week">HTML 한 주</button></div></form>`:''}</div>`;
- document.querySelectorAll('[data-task-view]').forEach(b=>{const active=b.dataset.taskView===taskView;b.classList.toggle('primary',active);b.setAttribute('aria-pressed',String(active))});
- $('cl-area').hidden=taskView!=='project';$('tj-todos').hidden=taskView!=='todos';$('tj-journals').hidden=taskView!=='journals';$('tj-controls').hidden=taskView==='project';
+let taskView = 'project', taskPerson = '', chosenJournal = '', journalEditing = false;
+const taskColumnOpen = { todo: true, progress: true, done: true };
+const JOURNAL_FIELDS = [
+  ['done_text', '오늘 한 일', '예) • 206 스마트 프레스 설계 검토 완료'],
+  ['progress_text', '진행 중', '예) • 발주처 도면 수정 협의 진행 중'],
+  ['tomorrow_text', '내일 할 일', '예) • 1차 시제품 검수 일정 확정'],
+  ['issues_text', '이슈·요청', '예) • 납기 일정 조율 필요 (담당자 확인 요청)']
+];
+function ensureJournalSetting() { store.tx(s => { if (!s.journalSettings.some(x => x.user_id === me.id)) s.journalSettings.push({ id: me.id, user_id: me.id, time: '18:00', since: RIO.isoDate(new Date()) }); }); }
+function renderJournalForm(s,j,editable,name,showToday) {
+  const data=RIO.journalTable(s,j), user=s.users.find(u=>u.id===j.user_id), referenced=new Set([...data.today,...data.plans].map(x=>x.project_id).filter(Boolean)), projects=s.projects.filter(p=>referenced.has(p.id)||(user&&(RIO.taskProjectMember(s,p,user)||s.checklist.some(c=>c.project_id===p.id&&c.assignee===user.name)))); for(const id of referenced) if(!projects.some(p=>p.id===id)) projects.push({id,name:id+' (연결된 프로젝트 없음)'});
+  const options=(list,value)=>'<option value="">선택</option>'+list.map(([v,l])=>`<option value="${esc(String(v))}" ${String(v)===String(value||'')?'selected':''}>${esc(l)}</option>`).join('');
+  const disabled=editable?'':'disabled';
+  const row=(kind,r={})=>{const project=`<label>프로젝트<select data-key="project_id" ${disabled}>${options(projects.map(p=>[p.id,p.name]),r.project_id)}</select></label>`;
+    const input=(key,label,ph,type='text',extra='')=>`<label>${label}<input data-key="${key}" type="${type}" placeholder="${ph}" value="${esc(String(r[key]??''))}" ${extra} ${disabled}></label>`;
+    return `<div class="jt-row" data-kind="${kind}">${kind==='today'?project+`<label>단계<select data-key="stage" ${disabled}>${options(RIO.STAGE_NAMES.map(x=>[x,x]),r.stage)}</select></label>`+input('text','한 일','예) 설계 검토')+input('progress','진척(%)','예) 50','number','min="0" max="100" step="1"')+input('hours','시간(h)','예) 2','number','min="0" step="0.25"'):kind==='plans'?project+input('text','할 일','예) 도면 검토')+input('due','마감일','','date'):input('text','내용','예) 자료 확인 요청')+`<label>요청 대상<select data-key="target" ${disabled}>${options(s.users.filter(u=>u.is_active||String(u.id)===String(r.target)).map(u=>[u.id,u.name]),r.target)}</select></label><label>긴급도<select data-key="priority" ${disabled}>${['보통','높음','긴급'].map(x=>`<option ${x===(r.priority||'보통')?'selected':''}>${x}</option>`).join('')}</select></label>`}${editable?'<button class="btn sm" type="button" data-jt-delete>삭제</button>':''}</div>`;};
+  const section=(kind,title)=>`<section class="jt-section"><h3>${title}</h3><div data-jt-list="${kind}">${data[kind].map(r=>row(kind,r)).join('')}</div>${editable?`<button type="button" class="btn sm" data-jt-add="${kind}">+ 줄 추가</button>`:''}${kind==='today'?'<p>시간 합계: <strong id="jt-total">0</strong> h</p>':''}</section>`;
+  window.journalRowHtml=row;
+  return `<form id="tj-journal" data-date="${esc(j.date)}" data-user-id="${j.user_id}"><div class="tj-j-head"><strong>${esc(j.date)} · ${esc(name)}</strong><label>근무시간 <input type="time" name="start" value="${esc(data.start||'09:00')}" ${disabled}> ~ <input type="time" name="end" value="${esc(data.end||'18:00')}" ${disabled}></label>${showToday?'<button type="button" class="btn sm" id="tj-go-today">오늘 일지로</button>':''}${editable?'<button type="button" class="btn sm" id="tj-pull-work">내 업무 가져오기</button><button type="submit" class="btn primary" id="tj-save-btn">저장</button>':''}</div>${section('today','오늘 한 일')}${section('plans','내일 계획')}${section('issues','이슈·요청')}<label class="tj-field">특이사항<textarea name="memo" placeholder="예) 외근, 회의, 교육" ${editable?'':'readonly'}>${esc(data.memo||'')}</textarea></label></form>`;
 }
-document.querySelectorAll('[data-task-view]').forEach(b=>b.onclick=async()=>{if(journalEditing&&!await ask('저장하지 않은 수정이 있습니다. 이동할까요?'))return;taskView=b.dataset.taskView;journalEditing=false;renderTaskViews()});
-$('tj-todos').addEventListener('submit',e=>{if(e.target.id!=='tj-add')return;e.preventDefault();const f=new FormData(e.target),title=String(f.get('title')).trim();if(!title)return;store.tx(s=>{const project_id=String(f.get('project_id'));if(project_id&&!s.projects.some(p=>p.id===project_id&&p.owner_name===me.name))throw new Error('담당 카드만 연결할 수 있습니다.');s.todos.push({id:Date.now()*1000+Math.floor(Math.random()*1000),owner_id:me.id,title,due_date:String(f.get('due_date')),project_id,done:0,completed_at:''});});notify('개인 할 일을 추가했습니다.');renderTaskViews()});
-$('tj-todos').addEventListener('change',e=>{const box=e.target.closest('[data-tj-source]');if(!box)return;run(async()=>{if(box.dataset.tjSource==='checklist'){const t=RIO.journalVisible(store.read(),me).find(x=>x.source==='checklist'&&x.id===Number(box.dataset.tjId));if(!t)throw new Error('담당 항목이 아닙니다.');await api(`/api/checklists/${t.id}/toggle`,{done:box.checked});}else store.tx(s=>{const t=s.todos.find(x=>x.id===Number(box.dataset.tjId)&&x.owner_id===me.id);if(!t)throw new Error('본인 항목만 변경할 수 있습니다.');t.done=+box.checked;t.completed_at=t.done?new Date().toISOString():''});await loadChecklists();renderTaskViews();notify('저장했습니다.')})});
-$('tj-journals').addEventListener('input',e=>{if(e.target.closest('#tj-journal'))journalEditing=true});
-$('tj-journals').addEventListener('change',e=>{if(e.target.id!=='tj-time')return;store.tx(s=>{s.journalSettings.find(x=>x.user_id===me.id).time=e.target.value});notify('생성 시각을 저장했습니다.');run(tick)});
-$('tj-journals').addEventListener('submit',e=>{if(e.target.id!=='tj-journal')return;e.preventDefault();const form=e.target,f=new FormData(form);store.tx(s=>{const j=s.journals.find(x=>String(x.id)===chosenJournal&&x.user_id===me.id);if(!j)throw new Error('본인 일지만 수정할 수 있습니다.');for(const k of ['done_text','progress_text','tomorrow_text','issues_text','memo'])j[k]=String(f.get(k));if(e.submitter.value==='submit')j.status='submitted';j.edited_at=new Date().toISOString()});journalEditing=false;notify('일지를 저장했습니다.');renderTaskViews()});
-$('tj-journals').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.journal){run(async()=>{if(journalEditing&&!await ask('저장하지 않은 수정이 있습니다. 이동할까요?'))return;journalEditing=false;chosenJournal=button.dataset.journal;renderTaskViews()});return}const mode=button.dataset.tjExport;if(!mode)return;run(async()=>{const s=store.read(),j=s.journals.find(x=>String(x.id)===chosenJournal);if(!j)return;const permitted=x=>['admin','manager'].includes(me.role)||x.user_id===me.id;const text=x=>`${x.date} · ${s.users.find(u=>u.id===x.user_id)?.name||''}\n오늘 한 일\n${x.done_text}\n진행 중\n${x.progress_text}\n내일 할 일\n${x.tomorrow_text}\n이슈\n${x.issues_text}\n메모\n${x.memo}`;if(mode==='copy'){try{await navigator.clipboard.writeText(text(j))}catch{const el=document.createElement('textarea');el.value=text(j);document.body.append(el);el.select();if(!document.execCommand('copy'))throw new Error('복사할 수 없습니다.');el.remove()}notify('복사했습니다.');return}const start=RIO.dayNum(j.date)-((new Date(RIO.dayNum(j.date)*86400000).getUTCDay()+6)%7);const list=mode==='day'?[j]:s.journals.filter(x=>permitted(x)&&x.date>=RIO.numDay(start)&&x.date<=RIO.numDay(start+6)&&(taskPerson==='all'||x.user_id===(Number(taskPerson)||me.id)));download('<!doctype html><html lang="ko"><meta charset="utf-8"><title>업무일지</title><body>'+list.map(x=>'<pre>'+esc(text(x))+'</pre>').join('<hr>')+'</body></html>',`업무일지-${j.date}-${mode==='day'?'하루':'한주'}.html`,'text/html;charset=utf-8');notify('HTML을 내려받았습니다.')})});
+function readJournalForm(form) { const row=r=>Object.fromEntries([...r.querySelectorAll('[data-key]')].map(e=>[e.dataset.key,e.value])); return {start:form.elements.start.value,end:form.elements.end.value,today:[...form.querySelectorAll('[data-kind="today"]')].map(row),plans:[...form.querySelectorAll('[data-kind="plans"]')].map(row),issues:[...form.querySelectorAll('[data-kind="issues"]')].map(row),memo:form.elements.memo.value}; }
+function journalTotal() {const f=$('tj-journal');if(f&&$('jt-total')) $('jt-total').textContent=[...f.querySelectorAll('[data-kind="today"] [data-key="hours"]')].reduce((a,e)=>a+(Number(e.value)||0),0).toFixed(2).replace(/\.00$/,'');}
+function renderTaskViews() {
+  if (!me || journalEditing) return;
+  const s = store.read(), privileged = me.role === 'admin', selected = privileged ? (taskPerson || String(me.id)) : String(me.id), people = s.users.filter(x => x.is_active);
+  const items = RIO.journalVisible(s, me, selected), today = RIO.isoDate(new Date());
+  const rows = s.journals.filter(j => privileged ? (selected === 'all' || j.user_id === Number(selected)) : j.user_id === me.id).sort((a, b) => b.date.localeCompare(a.date) || a.user_id - b.user_id);
+  const owner = id => s.users.find(u => u.id === id)?.name || '알 수 없음';
+  const selector = privileged ? `<label>사람 선택 <select id="tj-person"><option value="all" ${selected === 'all' ? 'selected' : ''}>전체</option>${people.map(u => `<option value="${u.id}" ${selected === String(u.id) ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>` : '';
+  $('tj-controls').innerHTML = selector;
+  if ($('tj-person')) $('tj-person').onchange = e => { taskPerson = e.target.value; chosenJournal = ''; renderTaskViews(); run(loadChecklists); };
+  const myProjects = s.projects.filter(p => RIO.taskProjectMember(s, p, me));
+  const taskStatus = t => t.done ? 'done' : (t.task_status === 'progress' ? 'progress' : 'todo');
+  const columns = [['todo', '할 일'], ['progress', '진행 중'], ['done', '완료']];
+  $('tj-todos').innerHTML = `<div class="card"><h3>내 할 일</h3><p class="tj-note">오늘 마감 ${RIO.journalGroups(items, today)['오늘'].length}건 · 지난 마감 ${RIO.journalGroups(items, today)['지난 마감'].length}건 · 이번 주 ${RIO.journalGroups(items, today)['이번 주'].length}건</p><p class="tj-note">공유 파일을 열 수 있는 사람은 개인 할 일도 읽을 수 있습니다.</p><form id="tj-add" class="tj-line"><input name="title" aria-label="개인 할 일 제목" placeholder="빠른 추가: 할 일 제목" required><input name="due_date" type="date" aria-label="마감일"><select name="project_id" aria-label="연결 카드"><option value="">연결 카드 없음</option>${myProjects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><button class="btn primary">추가</button></form>
+  <div class="tj-board">${columns.map(([key, label]) => { const arr = items.filter(t => taskStatus(t) === key); return `<details class="tj-column" data-column-details="${key}" ${taskColumnOpen[key] ? 'open' : ''}><summary>${label} <span class="chip">${arr.length}</span></summary><div class="tj-drop" data-tj-column="${key}">${arr.map(t => { const editable = t.owner_id === me.id; return `<article class="tj-kanban-card ${!t.done && t.due_date && t.due_date < today ? 'is-overdue' : !t.done && t.due_date === today ? 'is-today' : ''}" data-source="${t.source}" data-id="${t.id}" data-editable="${editable}"><strong class="tj-drag" aria-label="${esc(t.title)} 이동 핸들">${esc(t.title)}</strong><div class="tj-card-meta"><span class="chip primary">${esc(t.project_id ? (s.projects.find(p => p.id === t.project_id)?.name || t.project_id) : '프로젝트 없음')}</span><span class="chip">${t.source === 'checklist' ? '체크리스트' : '개인'}</span></div><small>${esc(t.due_date || '마감일 없음')} · ${esc(owner(t.owner_id))}</small><div class="tj-actions">${editable ? columns.filter(([k]) => k !== key).map(([k, l]) => `<button type="button" class="btn sm" data-tj-move="${k}">${l}로</button>`).join('') : ''}${editable ? `<button type="button" class="btn sm" data-tj-journal>일지에 넣기</button>` : ''}</div></article>`; }).join('') || '<p class="tj-note">항목 없음</p>'}</div></details>`; }).join('')}</div></div>`;
+
+  const viewingSelf = selected === String(me.id);
+  const todayKey = `${me.id}|${today}`;
+  let j = null;
+  if (viewingSelf) {
+    const key = chosenJournal || todayKey;
+    j = rows.find(x => `${x.user_id}|${x.date}` === key);
+    if (!j && key !== todayKey) { chosenJournal = todayKey; j = rows.find(x => `${x.user_id}|${x.date}` === todayKey); }
+    if (!j) j = { id: null, user_id: me.id, date: today, status: 'draft', delayed: 0, done_text: '', progress_text: '', tomorrow_text: '', issues_text: '', memo: '', edited_at: '' };
+  } else {
+    j = rows.find(x => `${x.user_id}|${x.date}` === chosenJournal) || rows[0] || null;
+  }
+  const activeKey = j ? `${j.user_id}|${j.date}` : '';
+  const editable = !!(j && j.user_id === me.id);
+  const isTodaySelf = viewingSelf && j && j.date === today;
+  const pastRows = rows.filter(x => !(viewingSelf && x.user_id === me.id && x.date === today));
+  const formHtml = j ? renderJournalForm(s,j,editable,owner(j.user_id),viewingSelf && !isTodaySelf) : '<p class="tj-note">저장된 업무일지가 없습니다.</p>';
+  const pastHtml = `<details class="tj-fold" id="tj-past-details"><summary>지난 일지 (${pastRows.length}건)</summary><div class="tj-past-list">${pastRows.map(x => `<button type="button" class="tj-past-row ${`${x.user_id}|${x.date}` === activeKey ? 'is-active' : ''}" data-journal-key="${x.user_id}|${esc(x.date)}"><span><strong>${esc(x.date)}</strong> · ${esc(owner(x.user_id))}</span><span class="tj-note">${x.edited_at ? esc(new Date(x.edited_at).toLocaleString('ko-KR')) : '-'}</span></button>`).join('') || '<p class="tj-note">지난 일지가 없습니다.</p>'}</div></details>`;
+  const advHtml = `<details class="tj-fold" id="tj-adv-details"><summary>고급</summary><div class="tj-adv-body"><button type="button" class="btn sm" data-tj-export="copy">텍스트 복사</button><button type="button" class="btn sm" data-tj-export="day">HTML 하루</button><button type="button" class="btn sm" data-tj-export="week">HTML 한 주</button><label class="tj-note">자동 초안 시각 <input id="tj-time" type="time" value="${esc(s.journalSettings.find(x => x.user_id === me.id)?.time || '18:00')}"></label></div></details>`;
+  $('tj-journals').innerHTML = `<div class="card">${formHtml}${pastHtml}${advHtml}</div>`; journalTotal();
+  document.querySelectorAll('[data-task-view]').forEach(b => { const active = b.dataset.taskView === taskView; b.classList.toggle('primary', active); b.setAttribute('aria-pressed', String(active)); });
+  $('cl-area').hidden = taskView !== 'project'; $('tj-todos').hidden = taskView !== 'todos'; $('tj-journals').hidden = taskView !== 'journals'; $('tj-controls').hidden = !privileged;
+}
+document.querySelectorAll('[data-task-view]').forEach(b => b.onclick = async () => { if (journalEditing && !await ask('저장하지 않은 수정이 있습니다. 이동할까요?')) return; taskView = b.dataset.taskView; journalEditing = false; renderTaskViews(); });
+$('tj-todos').addEventListener('submit', e => { if (e.target.id !== 'tj-add') return; e.preventDefault(); const f = new FormData(e.target), title = String(f.get('title')).trim(); if (!title) return; store.tx(s => { const project_id = String(f.get('project_id')); if (project_id && !s.projects.some(p => p.id === project_id && RIO.taskProjectMember(s, p, me))) throw new Error('담당 카드만 연결할 수 있습니다.'); s.todos.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), owner_id: me.id, title, due_date: String(f.get('due_date')), project_id, task_status: 'todo', done: 0, completed_at: '' }); }); notify('개인 할 일을 추가했습니다.'); renderTaskViews(); });
+async function moveTask(source, id, status) {
+  if (!['todo', 'progress', 'done'].includes(status)) throw new Error('알 수 없는 상태입니다.');
+  const t = RIO.journalVisible(store.read(), me).find(x => x.source === source && x.id === id);
+  if (!t || t.owner_id !== me.id) throw new Error('본인 항목만 변경할 수 있습니다.');
+  if (source === 'checklist' && Boolean(t.done) !== (status === 'done')) await api('/api/checklists/' + id + '/toggle', { done: status === 'done' });
+  store.tx(s => { const x = (source === 'checklist' ? s.checklist : s.todos).find(x => x.id === id); if (!x) throw new Error('항목이 없습니다.'); x.task_status = status; if (source === 'todo') { x.done = +(status === 'done'); x.completed_at = x.done ? (x.completed_at || new Date().toISOString()) : ''; } });
+  await loadChecklists(); renderTaskViews(); notify('상태를 저장했습니다.');
+}
+$('tj-todos').addEventListener('toggle', e => { const d = e.target.closest('[data-column-details]'); if (d) taskColumnOpen[d.dataset.columnDetails] = d.open; }, true);
+$('tj-todos').addEventListener('click', e => { const card = e.target.closest('.tj-kanban-card'); if (!card) return; const move = e.target.closest('[data-tj-move]'); if (move) { run(() => moveTask(card.dataset.source, Number(card.dataset.id), move.dataset.tjMove)); return; } const journal = e.target.closest('[data-tj-journal]'); if (journal) run(() => window.journalAddTaskToJournal(card.dataset.source, Number(card.dataset.id))); });
+let taskPointer = null;
+$('tj-todos').addEventListener('pointerdown', e => { const handle = e.target.closest('.tj-drag'), card = handle?.closest('.tj-kanban-card'); if (!card || card.dataset.editable !== 'true' || e.button !== 0) return; taskPointer = { id: e.pointerId, source: card.dataset.source, item: Number(card.dataset.id), card, moved: false, x: e.clientX, y: e.clientY }; handle.setPointerCapture(e.pointerId); });
+$('tj-todos').addEventListener('pointermove', e => { if (!taskPointer || taskPointer.id !== e.pointerId) return; if (Math.hypot(e.clientX - taskPointer.x, e.clientY - taskPointer.y) > 8) { taskPointer.moved = true; taskPointer.card.classList.add('tj-dragging'); } });
+$('tj-todos').addEventListener('pointerup', e => { if (!taskPointer || taskPointer.id !== e.pointerId) return; const p = taskPointer; taskPointer = null; p.card.classList.remove('tj-dragging'); const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-tj-column]'); if (p.moved && col) run(() => moveTask(p.source, p.item, col.dataset.tjColumn)); });
+$('tj-todos').addEventListener('pointercancel', () => { if (taskPointer) taskPointer.card.classList.remove('tj-dragging'); taskPointer = null; });
+const journalAppendUnique = RIO.journalAppendUnique;
+const journalTaskLine = RIO.journalTaskLine;
+function journalAddCardToJournal(projectId) {
+  if (!me) throw new Error('로그인이 필요합니다.');
+  if (journalEditing) throw new Error('열린 일지의 수정을 먼저 저장해 주세요.');
+  let added = false, date = RIO.isoDate(new Date());
+  store.tx(s => {
+    const p = s.projects.find(x => String(x.id) === String(projectId));
+    if (!p) throw new Error('카드를 찾을 수 없습니다.');
+    let j = s.journals.find(x => x.user_id === me.id && x.date === date);
+    if (!j) { j = { id: Date.now() * 1000 + Math.floor(Math.random() * 1000), user_id: me.id, date, status: 'draft', delayed: 0, ...RIO.journalDraft(s, me, date), edited_at: new Date().toISOString() }; s.journals.push(j); }
+    const data=RIO.journalTable(s,j), text=p.name; added=!data.today.some(x=>x.project_id===p.id&&x.text===text); if(added){data.today.push({project_id:p.id,stage:'',text,progress:String(p.progress??''),hours:''});j.table_json=JSON.stringify(data);j.edited_at=new Date().toISOString();}
+  });
+  taskPerson = String(me.id); taskView = 'journals'; chosenJournal = `${me.id}|${date}`; renderTaskViews(); notify(added ? '카드를 업무일지에 넣었습니다.' : '이미 업무일지에 있습니다.');
+  return { journalKey: chosenJournal, added };
+}
+window.journalAddCardToJournal = journalAddCardToJournal;
+function journalAddTaskToJournal(source, id) {
+  if (!me) throw new Error('로그인이 필요합니다.');
+  if (journalEditing) throw new Error('열린 일지의 수정을 먼저 저장해 주세요.');
+  if (!['todo', 'checklist'].includes(source)) throw new Error('알 수 없는 항목입니다.');
+  let added = false, field = '', date = RIO.isoDate(new Date());
+  store.tx(s => {
+    const t = RIO.journalVisible(s, me).find(x => x.source === source && String(x.id) === String(id));
+    if (!t) throw new Error('본인 담당 항목만 일지에 넣을 수 있습니다.');
+    field = t.done ? 'done_text' : t.task_status === 'progress' ? 'progress_text' : 'tomorrow_text';
+    let j = s.journals.find(x => x.user_id === me.id && x.date === date);
+    if (!j) { j = { id: Date.now() * 1000 + Math.floor(Math.random() * 1000), user_id: me.id, date, status: 'draft', delayed: 0, ...RIO.journalDraft(s, me, date), edited_at: new Date().toISOString() }; s.journals.push(j); }
+    const data=RIO.journalTable(s,j), kind=field==='tomorrow_text'?'plans':'today', pid=t.project_id||'', text=t.title; added=!data[kind].some(x=>x.project_id===pid&&x.text===text); if(added){const project=s.projects.find(p=>p.id===pid);data[kind].push(kind==='plans'?{project_id:pid,text,due:t.due_date||''}:{project_id:pid,text,stage:t.stage_name||'',progress:t.done?'100':String(project?.progress??''),hours:''});j.table_json=JSON.stringify(data);j.edited_at=new Date().toISOString();}
+  });
+  taskPerson = String(me.id); taskView = 'journals'; chosenJournal = `${me.id}|${date}`; renderTaskViews(); notify(added ? '항목을 업무일지에 넣었습니다.' : '이미 업무일지에 있습니다.');
+  return { journalKey: chosenJournal, added, field };
+}
+window.journalAddTaskToJournal = journalAddTaskToJournal;
+$('tj-journals').addEventListener('input', e => { if (e.target.closest('#tj-journal')) { journalEditing = true; journalTotal(); } });
+$('tj-journals').addEventListener('change', e => { if (e.target.id !== 'tj-time') return; store.tx(s => { const set = s.journalSettings.find(x => x.user_id === me.id); if (set) set.time = e.target.value; }); notify('자동 초안 시각을 저장했습니다.'); run(tick); });
+$('tj-journals').addEventListener('submit', e => {
+  if (e.target.id !== 'tj-journal') return;
+  e.preventDefault();
+  const form = e.target, f = new FormData(form), date = form.dataset.date || RIO.isoDate(new Date());
+  store.tx(s => {
+    let j = s.journals.find(x => x.user_id === me.id && x.date === date);
+    if (!j) {
+      j = { id: Date.now() * 1000 + Math.floor(Math.random() * 1000), user_id: me.id, date, status: 'draft', delayed: 0, done_text: '', progress_text: '', tomorrow_text: '', issues_text: '', memo: '', edited_at: '' };
+      s.journals.push(j);
+    }
+    const data=readJournalForm(form); data.legacy=RIO.journalTable(s,j).legacy || {}; j.table_json=JSON.stringify(data); j.memo=data.memo;
+    j.edited_at = new Date().toISOString();
+  });
+  journalEditing = false; chosenJournal = `${me.id}|${date}`;
+  notify('업무일지를 저장했습니다.');
+  renderTaskViews();
+});
+$('tj-journals').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  if(button.dataset.jtAdd){const list=$('tj-journal').querySelector(`[data-jt-list="${button.dataset.jtAdd}"]`);list.insertAdjacentHTML('beforeend',window.journalRowHtml(button.dataset.jtAdd));journalEditing=true;return;}
+  if(button.hasAttribute('data-jt-delete')){button.closest('.jt-row').remove();journalEditing=true;journalTotal();return;}
+  if (button.id === 'tj-pull-work') {
+    const form=$('tj-journal'), s=store.read(), date=form.dataset.date, n=RIO.dayNum(date), end=RIO.numDay(n+7-(new Date(n*86400000).getUTCDay()||7)), data=readJournalForm(form); let count=0;
+    const put=(kind,row)=>{if(data[kind].some(x=>x.project_id===row.project_id&&x.text.trim()===row.text.trim()))return;data[kind].push(row);form.querySelector(`[data-jt-list="${kind}"]`).insertAdjacentHTML('beforeend',window.journalRowHtml(kind,row));count++;};
+    for(const t of s.checklist.filter(c=>c.assignee===me.name).map(c=>({...c,due_date:c.due_on}))) {if((t.done&&t.completed_at&&RIO.isoDate(new Date(t.completed_at))===date)||(!t.done&&t.task_status==='progress')) put('today',{project_id:t.project_id,text:t.title,stage:t.stage_name,progress:t.done?'100':String(s.projects.find(p=>p.id===t.project_id)?.progress??''),hours:''}); if(!t.done&&t.due_date&&t.due_date>date&&(t.due_date<=end||t.due_date===RIO.numDay(n+1)))put('plans',{project_id:t.project_id,text:t.title,due:t.due_date});}
+    if(count)journalEditing=true; journalTotal();notify(count?`내 업무 ${count}건을 가져왔습니다. 저장을 눌러 주세요.`:'새로 추가할 업무가 없습니다.');return;
+  }
+  if (button.id === 'tj-go-today') {
+    run(async () => { if (journalEditing && !await ask('저장하지 않은 수정이 있습니다. 오늘 일지로 이동할까요?')) return; journalEditing = false; chosenJournal = `${me.id}|${RIO.isoDate(new Date())}`; renderTaskViews(); });
+    return;
+  }
+  if (button.dataset.journalKey) {
+    run(async () => { if (journalEditing && !await ask('저장하지 않은 수정이 있습니다. 이동할까요?')) return; journalEditing = false; chosenJournal = button.dataset.journalKey; renderTaskViews(); });
+    return;
+  }
+  const mode = button.dataset.tjExport;
+  if (!mode) return;
+  run(async () => {
+    const form = $('tj-journal'), s = store.read();
+    if (!form) return;
+    const uid = Number(form.dataset.userId), date = form.dataset.date;
+    const d=readJournalForm(form); const cur = { user_id: uid, date, done_text:d.today.map(x=>x.text).join('\n'),progress_text:'',tomorrow_text:d.plans.map(x=>x.text).join('\n'),issues_text:d.issues.map(x=>x.text).join('\n') };
+    const permitted = x => ['admin', 'manager'].includes(me.role) || x.user_id === me.id;
+    const text = x => {const d=x===cur?readJournalForm(form):RIO.journalTable(s,x), project=id=>s.projects.find(p=>p.id===id)?.name||'프로젝트 없음';return `${x.date} · ${s.users.find(u=>u.id===x.user_id)?.name||''}\n오늘 한 일\n${d.today.map(r=>`${project(r.project_id)} · ${r.text} · ${r.progress||'0'}% · ${r.hours||'0'}h`).join('\n')}\n내일 계획\n${d.plans.map(r=>`${project(r.project_id)} · ${r.text} ${r.due||''}`).join('\n')}\n이슈·요청\n${d.issues.map(r=>`${r.text} · ${s.users.find(u=>String(u.id)===String(r.target))?.name||'대상 미지정'} · ${r.priority}`).join('\n')}\n특이사항\n${d.memo||''}`;};
+    if (mode === 'copy') {
+      try { await navigator.clipboard.writeText(text(cur)); }
+      catch (_) { const el = document.createElement('textarea'); el.value = text(cur); document.body.append(el); el.select(); if (!document.execCommand('copy')) throw new Error('복사할 수 없습니다.'); el.remove(); }
+      notify('복사했습니다.');
+      return;
+    }
+    const start = RIO.dayNum(date) - ((new Date(RIO.dayNum(date) * 86400000).getUTCDay() + 6) % 7);
+    const list = mode === 'day' ? [cur] : s.journals.filter(x => permitted(x) && x.date >= RIO.numDay(start) && x.date <= RIO.numDay(start + 6) && (taskPerson === 'all' || x.user_id === (Number(taskPerson) || me.id)));
+    download('<!doctype html><html lang="ko"><meta charset="utf-8"><title>업무일지</title><body>' + list.map(x => '<pre>' + esc(text(x)) + '</pre>').join('<hr>') + '</body></html>', `업무일지-${date}-${mode === 'day' ? '하루' : '한주'}.html`, 'text/html;charset=utf-8');
+    notify('HTML을 내려받았습니다.');
+  });
+});
 
 /* ══ 카드 · 체크리스트 화면 끝 ══ */
 
@@ -3148,12 +3505,12 @@ let report = null;
 async function loadReport() {
   report = await api('/api/report');
   const li = items => items.length ? items.slice(0, 8).map(i => `<li>${esc(i)}</li>`).join('') + (items.length > 8 ? `<li>외 ${items.length - 8}건 (내려받은 파일에 전체 포함)</li>` : '') : '<li>없음</li>';
-  const k = report.kpi;
+  const k = report.kpi; const state=store.read(), jw=RIO.journalWeekly(state,me); const journalHtml=`<div class="rep-box"><h3>업무일지에서 가져옴 (${esc(jw.start)} ~ ${esc(jw.end)})</h3><button type="button" class="btn sm" data-report="refresh-journal">다시 가져오기</button>${jw.groups.map(g=>`<div><h4>${esc(state.users.find(u=>u.id===g.user_id)?.name||'알 수 없음')} · ${esc(state.projects.find(p=>p.id===g.project_id)?.name||'프로젝트 없음')}</h4><p>한 일 요약: ${esc(g.done.join(', ')||'없음')} · 총 시간: ${g.hours}h · 진척 최신값: ${esc(String(g.progress===''?'미입력':g.progress))}${g.progress!==''?'%':''}</p><p>다음 주 계획: ${esc(g.plans.join(', ')||'없음')}</p><p>이슈·요청: ${esc(g.issues.map(x=>x.text+' ('+(state.users.find(u=>String(u.id)===String(x.target))?.name||'대상 미지정')+' · '+x.priority+')').join(', ')||'없음')}</p></div>`).join('')||'<p>업무일지가 없습니다.</p>'}</div>`;
   $('report-body').innerHTML = `
     <div class="report-hero"><div><span class="chip primary" style="margin-bottom:8px">실시간 집계</span><h2 style="margin:0;font-size:21px;font-weight:800">주간 보고서</h2>
       <p style="margin:4px 0 0;font-size:13px;color:var(--ink-2)">${esc(report.period)} · 전체 ${k.projects}개 프로젝트 기준</p></div>
       <div class="report-actions"><button type="button" class="btn primary" data-report="html">HTML 보고서 내려받기</button><button type="button" class="btn" data-report="download">주간 보고서 다운로드(.md)</button><button type="button" class="btn" data-report="copy">내용 복사</button></div></div>
-    <div class="report-kpi-grid">${[['complete', '완료된 단계', k.complete], ['progress', '진행 중인 단계', k.progress], ['delayed', '지연된 단계', k.delayed], ['', '총 프로젝트', k.projects]].map(([c, l, v]) =>
+    ${journalHtml}<div class="report-kpi-grid">${[['complete', '완료된 단계', k.complete], ['progress', '진행 중인 단계', k.progress], ['delayed', '지연된 단계', k.delayed], ['', '총 프로젝트', k.projects]].map(([c, l, v]) =>
       `<div class="rk-card"><div class="rk-num" style="color:var(--${c ? c + '-ink' : 'primary'})">${v}</div><div class="rk-lbl">${l}</div></div>`).join('')}</div>
     <div class="report-cols"><div class="rep-box"><h3><span class="card-dot" style="background:var(--complete)"></span>완료된 항목</h3><ul>${li(report.completed)}</ul></div>
       <div class="rep-box"><h3><span class="card-dot" style="background:var(--progress)"></span>진행 중인 항목</h3><ul>${li(report.in_progress)}</ul></div></div>
@@ -3276,7 +3633,7 @@ $('notif-list').addEventListener('click', e => {
   const item = card && notifItems.find(n => n.id === Number(card.dataset.nid));
   if (!item) return;
   $('notif-panel').hidePopover();
-  showTab(['dashboard', 'calendar', 'tasks', 'report', 'slack'].includes(item.target_tab) ? item.target_tab : 'dashboard');
+  showTab(['dashboard', 'calendar', 'tasks', 'report', 'slack', 'folders'].includes(item.target_tab) ? item.target_tab : 'dashboard');
   window.scrollTo({ top: 0 });
   run(async () => {
     if (!item.is_read) await api(`/api/notifications/${item.id}/read`, {});
@@ -3328,6 +3685,8 @@ async function loadDashboard() { dash = await api('/api/dashboard'); renderDashb
 async function refreshAll() {
   if (!me) return;
   renderTaskViews();
+  renderProjectFolder();
+  renderProjectActions();
   const results = await Promise.allSettled([loadDashboard(), loadChecklists(), loadReport(), loadSlack(), loadNotifications(), loadSchedule()]);
   const failed = results.slice(0, 3).find(r => r.status === 'rejected');
   if (failed) notify(failed.reason.message);
@@ -3373,6 +3732,7 @@ $('cal-legend').innerHTML = '<strong style="color:var(--ink)">공정 단계:</st
 
 $('report-body').addEventListener('click', e => {
   const action = e.target.closest('[data-report]')?.dataset.report;
+  if (action === 'refresh-journal') run(loadReport);
   if (action === 'html') run(async () => { const r = await api('/api/report/generate', {}); download(r.html, r.name, 'text/html;charset=utf-8'); await loadSchedule(); });
   if (action === 'download') download(report.markdown, `주간보고서-${dash?.today || iso(new Date())}.md`, 'text/markdown;charset=utf-8');
   if (action === 'copy') run(async () => { await navigator.clipboard.writeText(report.markdown); notify('보고서를 복사했습니다.'); });
@@ -3519,9 +3879,11 @@ function idb(mode, op) {
     open.onupgradeneeded = () => open.result.createObjectStore('kv');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
-      const tx = open.result.transaction('kv', mode), req = op(tx.objectStore('kv'));
-      tx.oncomplete = () => { open.result.close(); resolve(req.result); };
-      tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error); };
+      try {
+        const tx = open.result.transaction('kv', mode), req = op(tx.objectStore('kv'));
+        tx.oncomplete = () => { open.result.close(); resolve(req.result); };
+        tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error); };
+      } catch (e) { open.result.close(); reject(e); }
     };
   });
 }
@@ -3647,6 +4009,476 @@ async function restoreHandle() {
   await syncNow(true);
 }
 
+/* ── 프로젝트 공용 폴더 (단순 한 화면) ── */
+const projectFolder = { handle: null, permitted: false, server: false, root: '' };
+async function folderApi(path, body) {
+  const r = await fetch('http://127.0.0.1:8765' + path, body === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data = await r.json(); if (!r.ok || data.ok === false) throw new Error(data.error || '공용 폴더 오류'); return data;
+}
+function serverDirectory(path = '') {
+  return {kind:'directory',server:true,name:path.split('/').pop() || '공용 폴더',
+    async *entries() { const r=await folderApi('/api/folders/list?path='+encodeURIComponent(path)); for (const e of r.entries) { const p=[path,e.name].filter(Boolean).join('/'); yield [e.name,e.kind==='directory'?serverDirectory(p):serverFile(p)]; } },
+    async getDirectoryHandle(name) { for await (const [n,h] of this.entries()) if(n===name && h.kind==='directory') return h; throw new DOMException('폴더 없음','NotFoundError'); },
+    async getFileHandle(name) { for await (const [n,h] of this.entries()) if(n===name && h.kind==='file') return h; throw new DOMException('파일 없음','NotFoundError'); }
+  };
+}
+function serverFile(path) { return {kind:'file',name:path.split('/').pop(),async getFile() { const r=await folderApi('/api/folders/file?path='+encodeURIComponent(path)); const bytes=Uint8Array.from(atob(r.base64), c=>c.charCodeAt(0)); return new File([bytes],r.name || this.name,{type:r.mime || 'application/octet-stream'}); }}; }
+async function syncMissingProjectFolders() {
+  if (!projectFolder.server || !me || !projectCanManage()) return;
+  const r=await folderApi('/api/folders/list?path='), names=new Set(r.entries.map(e=>e.name));
+  for (const p of store.read().projects.filter(p=>p.status !== 'complete')) {
+    const name=p.folder_name || projectFolderName(p); if (!names.has(name)) await folderApi('/api/folders/create',{name});
+    if (p.folder_state !== 'active' || p.folder_name !== name) store.tx(s=>{const x=s.projects.find(x=>x.id===p.id);if(x){x.folder_state='active';x.folder_name=name;}});
+  }
+}
+async function archiveReplyProjects(results) {
+  for (const id of new Set(results.filter(x=>x.ok).map(x=>x.project_id))) {
+    const p=store.read().projects.find(x=>x.id===id);
+    if (!p || p.status!=='complete' || p.folder_state==='archived') continue;
+    try {
+      const root=await needProjectFolder(), date=RIO.isoDate(new Date());
+      if (p.folder_state==='missing') await createProjectFolder(root,p);
+      const result=await archiveProjectFolder(root,p,date,me.name);
+      store.tx(s=>{const x=s.projects.find(v=>v.id===id);if(x && x.status==='complete'){x.folder_state='archived';x.folder_name=result.name||projectFolderName(x);x.archive_date=date;}});
+    } catch(e) { setFolderNotice(`완료 폴더 정리 실패: ${p.name} · ${e.message}`); notify(`완료 폴더 정리 실패: ${p.name} · ${e.message}`); }
+  }
+}
+const folderOpened = new Map();
+let folderSearchRun = 0, folderSearchTimer = null, folderNotice = '', projectFolderRenderVersion = 0;
+let folderDownloadUrls = [];
+const clearFolderUrls = () => { folderDownloadUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} }); folderDownloadUrls = []; };
+const projectFolderName = p => `${p.id}_${p.name}`.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/g, '_');
+const projectArchiveName = (p, date) => `${p.folder_name || projectFolderName(p)}_완료-${date}`;
+const projectCanManage = () => !!me && ['admin', 'manager'].includes(me.role);
+function formatFolderTime(ms) {
+  if (!ms) return '-';
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '-';
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+function setFolderNotice(msg) {
+  folderNotice = msg || '';
+  const el = $('project-folder-progress');
+  if (!el) return;
+  el.textContent = folderNotice;
+  el.hidden = !folderNotice;
+}
+function renderProjectFolder() {
+  const can = projectCanManage();
+  const statusEl = $('project-folder-status');
+  if (!statusEl) return;
+  statusEl.textContent = projectFolder.server ? `공용 폴더: ${projectFolder.root} · 자동 관리 중` : !window.showDirectoryPicker
+    ? '폴더 연결 미지원 브라우저'
+    : !projectFolder.handle
+      ? '연결된 폴더 없음'
+      : projectFolder.permitted
+        ? `📁 ${projectFolder.handle.name}`
+        : `권한 필요 · ${projectFolder.handle.name}`;
+  if (!projectFolder.server) statusEl.textContent = '자동 관리를 쓰려면 RIO 켜기를 실행하세요 · ' + statusEl.textContent;
+  $('project-folder-connect').hidden = projectFolder.server || !window.showDirectoryPicker;
+  $('project-folder-connect').textContent = projectFolder.handle ? '폴더 바꾸기' : '폴더 연결';
+  $('project-folder-permission').hidden = projectFolder.server || !projectFolder.handle || projectFolder.permitted;
+  $('folder-setting-path').textContent = projectFolder.server ? projectFolder.root : '서버가 꺼져 있습니다.';
+  $('folder-setting-input').value = projectFolder.root;
+  $('folder-setting-save').disabled = !projectFolder.server;
+  $('pf-create-form').hidden = false;
+  setFolderNotice(folderNotice);
+}
+function folderLog(s, project, action, result) {
+  s.logs.push({ id: Math.max(Date.now() * 1000 + Math.floor(Math.random() * 1000), ...s.logs.map(x => x.id + 1)), actor_name: me.name, project_id: project || '', title: action, description: result, source: 'folder', created_at: RIO.stamp(new Date()) });
+}
+async function resolveProjectDir(root, p) {
+  const name = p.folder_name || projectFolderName(p);
+  if (p.folder_state === 'archived' && /^\d{4}-\d{2}-\d{2}$/.test(p.archive_date || '')) {
+    const doneDir = await root.getDirectoryHandle('완료');
+    const yearDir = await doneDir.getDirectoryHandle(p.archive_date.slice(0, 4));
+    return yearDir.getDirectoryHandle(projectArchiveName(p, p.archive_date));
+  }
+  return root.getDirectoryHandle(name);
+}
+async function scanProjectMeta(dir) {
+  let count = 0, latest = 0;
+  for await (const [, h] of dir.entries()) {
+    if (h.kind === 'directory') {
+      const sub = await scanProjectMeta(h);
+      count += sub.count;
+      if (sub.latest > latest) latest = sub.latest;
+    } else {
+      count++;
+      try { const f = await h.getFile(); if (f.lastModified > latest) latest = f.lastModified; } catch (_) {}
+    }
+  }
+  return { count, latest };
+}
+async function renderFilePreview(box, name, handle) {
+  clearFolderUrls();
+  box.hidden = false;
+  box.replaceChildren();
+  try {
+    const file = await handle.getFile();
+    const head = document.createElement('div');
+    head.className = 'pf-sec-head';
+    const title = document.createElement('strong');
+    title.textContent = `${name} (${file.size.toLocaleString()}바이트 · ${formatFolderTime(file.lastModified)})`;
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'btn sm'; close.textContent = '닫기';
+    close.onclick = () => { box.hidden = true; box.replaceChildren(); };
+    head.append(title, close);
+    box.append(head);
+    const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+    if (['txt', 'md', 'csv', 'json', 'log'].includes(ext)) {
+      if (file.size > 262144) {
+        const p = document.createElement('p'); p.className = 'tj-note'; p.textContent = '256KB를 초과하여 미리볼 수 없습니다.'; box.append(p);
+      } else {
+        const pre = document.createElement('pre'); pre.textContent = await file.text(); box.append(pre);
+      }
+    } else if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(ext) && file.size <= 5242880) {
+      const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+      const img = document.createElement('img'); img.alt = name; img.src = String(dataUrl); box.append(img);
+    } else {
+      const p = document.createElement('p'); p.className = 'tj-note'; p.textContent = '미리보기를 지원하지 않는 형식입니다. 아래에서 내려받을 수 있습니다.'; box.append(p);
+    }
+    const dl = document.createElement('a');
+    const url = URL.createObjectURL(file); folderDownloadUrls.push(url);
+    dl.className = 'btn sm'; dl.style.marginTop = '8px'; dl.href = url; dl.download = name; dl.textContent = '파일 내려받기';
+    box.append(dl);
+  } catch (err) {
+    const p = document.createElement('p'); p.className = 'tj-note'; p.textContent = '파일을 열 수 없습니다: ' + (err?.message || String(err));
+    box.append(p);
+  }
+}
+async function loadFolderDrawer(projectId, parts = []) {
+  const drawer = document.querySelector(`[data-folder-drawer="${CSS.escape(projectId)}"]`);
+  if (!drawer) return;
+  folderOpened.set(projectId, parts);
+  drawer.hidden = false;
+  const p = store.read().projects.find(x => x.id === projectId);
+  if (!p) { drawer.textContent = '프로젝트를 찾을 수 없습니다.'; return; }
+  if (!projectFolder.handle || !projectFolder.permitted) {
+    drawer.innerHTML = '<p class="tj-note">공용 폴더를 먼저 연결하면 파일 목록을 볼 수 있습니다.</p>';
+    return;
+  }
+  drawer.innerHTML = '<p class="tj-note">불러오는 중...</p>';
+  try {
+    let dir = await resolveProjectDir(projectFolder.handle, p);
+    for (const seg of parts) dir = await dir.getDirectoryHandle(seg);
+    const entries = [];
+    for await (const entry of dir.entries()) entries.push(entry);
+    entries.sort((a, b) => (a[1].kind === 'directory' ? 0 : 1) - (b[1].kind === 'directory' ? 0 : 1) || a[0].localeCompare(b[0], 'ko'));
+    drawer.replaceChildren();
+    if (parts.length) {
+      const bar = document.createElement('div'); bar.className = 'pf-drawer-bar';
+      const up = document.createElement('button'); up.type = 'button'; up.className = 'btn sm'; up.textContent = '← 상위 폴더';
+      up.onclick = () => loadFolderDrawer(projectId, parts.slice(0, -1));
+      const label = document.createElement('span'); label.textContent = parts.join(' / ');
+      bar.append(up, label);
+      drawer.append(bar);
+    }
+    if (!entries.length) {
+      const empty = document.createElement('p'); empty.className = 'tj-note'; empty.textContent = '폴더가 비어 있습니다.';
+      drawer.append(empty);
+      return;
+    }
+    const ul = document.createElement('ul'); ul.className = 'pf-file-list';
+    const previewBox = document.createElement('div'); previewBox.className = 'pf-preview'; previewBox.hidden = true;
+    for (const [name, h] of entries) {
+      const li = document.createElement('li'); li.className = 'pf-file-item';
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pf-file-btn';
+      if (h.kind === 'directory') {
+        btn.textContent = '📁 ' + name;
+        btn.onclick = () => loadFolderDrawer(projectId, [...parts, name]);
+        li.append(btn);
+      } else {
+        const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+        const icon = ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext) ? '🖼️' : ext === 'pdf' ? '📕' : ['txt', 'md', 'csv'].includes(ext) ? '📝' : '📄';
+        btn.textContent = `${icon} ${name}`;
+        btn.onclick = () => renderFilePreview(previewBox, name, h);
+        const meta = document.createElement('span'); meta.className = 'pf-file-meta';
+        try { const f = await h.getFile(); meta.textContent = `${f.size.toLocaleString()}B · ${formatFolderTime(f.lastModified)}`; } catch (_) { meta.textContent = ''; }
+        li.append(btn, meta);
+      }
+      ul.append(li);
+    }
+    drawer.append(ul, previewBox);
+  } catch (err) {
+    drawer.innerHTML = `<p class="tj-note">${err?.name === 'NotFoundError' ? '아직 생성된 폴더가 없습니다.' : '폴더를 열 수 없습니다: ' + esc(err?.message || String(err))}</p>`;
+  }
+}
+async function renderProjectActions() {
+  const version = ++projectFolderRenderVersion;
+  if (!me) { $('project-folder-list').innerHTML = ''; $('pf-archived-list').innerHTML = ''; return; }
+  const s = store.read(), can = projectCanManage(), root = projectFolder.handle, connected = !!(root && projectFolder.permitted);
+  const visible = s.projects.slice().sort((a, b) => (b.owner_name === me.name) - (a.owner_name === me.name) || b.id.localeCompare(a.id, 'ko', { numeric: true }));
+  const activeList = visible.filter(p => p.status !== 'complete');
+  const archivedList = visible.filter(p => p.status === 'complete');
+  $('pf-active-count').textContent = String(activeList.length);
+  $('pf-archived-count').textContent = String(archivedList.length);
+  const rowHtml = (p, isArchived) => {
+    const open = folderOpened.has(p.id);
+    const countInit = p.folder_state === 'missing' ? '폴더 미생성' : connected ? '확인 중' : '폴더 미연결';
+    const mtimeInit = isArchived && p.archive_date ? `완료 ${p.archive_date}` : (p.updated_at ? p.updated_at.slice(0, 16).replace('T', ' ') : '-');
+    const createBtn = !isArchived && can && connected && p.folder_state === 'missing'
+      ? `<button type="button" class="btn sm" data-folder-action="create" data-project="${esc(p.id)}">폴더 생성</button>` : '';
+    const mainAction = isArchived
+      ? `<button type="button" class="btn sm" data-folder-action="restore" data-project="${esc(p.id)}">복원</button>`
+      : `<button type="button" class="btn sm primary" data-folder-action="complete" data-project="${esc(p.id)}">완료</button>`;
+    return `<div class="pf-row-wrap" data-folder-row="${esc(p.id)}"><div class="pf-row"><div class="pf-row-info"><span class="pf-row-name">${esc(p.id)} ${esc(p.name)}</span><span class="pf-row-meta"><span data-folder-count>${esc(countInit)}</span> · 최근 수정 <span data-folder-mtime>${esc(mtimeInit)}</span></span></div><div class="pf-row-actions"><button type="button" class="btn sm" data-folder-action="toggle" data-project="${esc(p.id)}">${open ? '접기' : '열기'}</button>${createBtn}${mainAction}</div></div><div class="pf-drawer" data-folder-drawer="${esc(p.id)}" ${open ? '' : 'hidden'}></div></div>`;
+  };
+  $('project-folder-list').innerHTML = activeList.map(p => rowHtml(p, false)).join('') || '<p class="tj-note">진행 중인 프로젝트가 없습니다.</p>';
+  $('pf-archived-list').innerHTML = archivedList.map(p => rowHtml(p, true)).join('') || '<p class="tj-note">완료된 프로젝트가 없습니다.</p>';
+  for (const [pid, parts] of [...folderOpened.entries()]) {
+    if (visible.some(p => p.id === pid)) loadFolderDrawer(pid, parts);
+    else folderOpened.delete(pid);
+  }
+  if (!connected) return;
+  for (const p of visible) {
+    try {
+      const dir = await resolveProjectDir(root, p);
+      const meta = await scanProjectMeta(dir);
+      if (version !== projectFolderRenderVersion) return;
+      const row = document.querySelector(`[data-folder-row="${CSS.escape(p.id)}"]`);
+      if (row) {
+        row.querySelector('[data-folder-count]').textContent = `파일 ${meta.count}개`;
+        if (meta.latest) row.querySelector('[data-folder-mtime]').textContent = formatFolderTime(meta.latest);
+      }
+    } catch (e) {
+      if (version !== projectFolderRenderVersion) return;
+      const row = document.querySelector(`[data-folder-row="${CSS.escape(p.id)}"]`);
+      if (row && e?.name === 'NotFoundError') row.querySelector('[data-folder-count]').textContent = '폴더 없음';
+    }
+  }
+}
+async function runFolderSearch(term) {
+  const token = ++folderSearchRun;
+  const q = term.trim().toLocaleLowerCase('ko-KR');
+  const resultsEl = $('pf-search-results'), statusEl = $('pf-search-status'), previewEl = $('pf-search-preview');
+  previewEl.hidden = true; previewEl.replaceChildren();
+  if (!q) {
+    $('pf-search-view').hidden = true;
+    $('pf-main-view').hidden = false;
+    $('pf-search-clear').hidden = true;
+    return;
+  }
+  $('pf-search-view').hidden = false;
+  $('pf-main-view').hidden = true;
+  $('pf-search-clear').hidden = false;
+  $('pf-search-title').textContent = `"${term.trim()}" 검색 결과`;
+  if (!projectFolder.handle || !projectFolder.permitted) {
+    statusEl.textContent = '';
+    resultsEl.innerHTML = '<p class="tj-note">공용 폴더를 먼저 연결해 주세요.</p>';
+    return;
+  }
+  const s = store.read(), can = projectCanManage();
+  const visible = s.projects.filter(p => can || RIO.taskProjectMember(s, p, me));
+  resultsEl.replaceChildren();
+  const ul = document.createElement('ul'); ul.className = 'pf-file-list';
+  resultsEl.append(ul);
+  let checked = 0, hits = 0, limited = false;
+  const maxDepth = 12, maxEntries = 5000;
+  statusEl.textContent = '검색 중...';
+  async function walk(p, dir, parts, depth) {
+    if (token !== folderSearchRun) return;
+    if (depth > maxDepth) { limited = true; return; }
+    try {
+      for await (const [name, h] of dir.entries()) {
+        if (token !== folderSearchRun) return;
+        if (checked >= maxEntries) { limited = true; return; }
+        checked++;
+        const next = [...parts, name];
+        if (name.toLocaleLowerCase('ko-KR').includes(q)) {
+          hits++;
+          const li = document.createElement('li'); li.className = 'pf-file-item';
+          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pf-file-btn';
+          btn.textContent = `${h.kind === 'directory' ? '📁 ' : '📄 '}${p.id} ${p.name} / ${next.join(' / ')}`;
+          btn.onclick = () => {
+            if (h.kind === 'file') renderFilePreview(previewEl, name, h);
+            else {
+              $('pf-search').value = '';
+              runFolderSearch('');
+              if (p.status === 'complete') $('pf-archived-details').open = true;
+              loadFolderDrawer(p.id, next);
+            }
+          };
+          li.append(btn);
+          if (h.kind === 'file') {
+            const meta = document.createElement('span'); meta.className = 'pf-file-meta';
+            try { const f = await h.getFile(); meta.textContent = `${f.size.toLocaleString()}B`; } catch (_) {}
+            li.append(meta);
+          }
+          ul.append(li);
+        }
+        if (checked % 30 === 0) {
+          statusEl.textContent = `${checked}개 확인 · ${hits}개 발견`;
+          await new Promise(r => setTimeout(r, 0));
+        }
+        if (h.kind === 'directory') await walk(p, h, next, depth + 1);
+      }
+    } catch (_) {}
+  }
+  for (const p of visible) {
+    if (token !== folderSearchRun || limited) break;
+    try { await walk(p, await resolveProjectDir(projectFolder.handle, p), [], 0); } catch (_) {}
+  }
+  if (token !== folderSearchRun) return;
+  statusEl.textContent = `${checked}개 확인 · ${hits}개 발견${limited ? ' (탐색 제한 도달)' : ''}`;
+  if (!hits) resultsEl.innerHTML = '<p class="tj-note">일치하는 파일이나 폴더가 없습니다.</p>';
+}
+
+async function restoreProjectFolder() { try { const r=await folderApi('/api/folders/status'); projectFolder.server=true; projectFolder.root=r.root; projectFolder.handle=serverDirectory(); projectFolder.permitted=true; } catch (_) { projectFolder.server=false; try { projectFolder.handle = await idb('readonly', s => s.get('project-folder')); if (projectFolder.handle) projectFolder.permitted = !!await allowed(projectFolder.handle, false); } catch (_) {} } renderProjectFolder(); }
+async function needProjectFolder() { if (projectFolder.server) return projectFolder.handle; if (!projectFolder.handle) throw new Error('먼저 공용 폴더를 연결해 주세요.'); if (!await allowed(projectFolder.handle, false)) { projectFolder.permitted = false; renderProjectFolder(); throw new Error('폴더 권한을 다시 허용해 주세요.'); } return projectFolder.handle; }
+async function existingEntry(dir, name) { try { return await dir.getDirectoryHandle(name); } catch (e) { if (e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e; } try { return await dir.getFileHandle(name); } catch (e) { if (e.name !== 'NotFoundError') throw e; } return null; }
+async function treeSnapshot(dir) { const rows = []; async function visit(d, p) { for await (const [n, h] of d.entries()) { const k = p + n; if (h.kind === 'directory') { rows.push(['d', k]); await visit(h, k + '/'); } else { const f = await h.getFile(), hash = await crypto.subtle.digest('SHA-256', await f.arrayBuffer()); rows.push(['f', k, f.size, Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, '0')).join('')]); } } } await visit(dir, ''); return JSON.stringify(rows.sort((a, b) => a[1].localeCompare(b[1]))); }
+async function copyProjectTree(src, dst) { let count = 0; for await (const [n, h] of src.entries()) { if (h.kind === 'directory') count += await copyProjectTree(h, await dst.getDirectoryHandle(n, { create: true })); else { const w = await (await dst.getFileHandle(n, { create: true })).createWritable(); try { await w.write(await h.getFile()); await w.close(); count++; } catch (e) { try { await w.abort(); } catch (_) {} throw e; } } } return count; }
+async function verifiedProjectCopy(src, dst) { const before = await treeSnapshot(src), count = await copyProjectTree(src, dst); if (before !== await treeSnapshot(dst) || before !== await treeSnapshot(src)) throw new Error('복사 검증 실패 또는 원본 변경. 원본과 복사본을 보존했습니다.'); return { before, count }; }
+async function pruneEmptyProjectDirs(dir) { for await (const [n, h] of dir.entries()) if (h.kind === 'directory') { await pruneEmptyProjectDirs(h); let empty = true; for await (const _ of h.entries()) { empty = false; break; } if (empty) await dir.removeEntry(n); } }
+async function createProjectFolder(root, p) { const name = projectFolderName(p); if (await existingEntry(root, name)) throw new Error('같은 이름의 폴더 또는 파일이 있습니다. 덮어쓰지 않았습니다.'); let template = null; try { template = await root.getDirectoryHandle('_템플릿'); } catch (e) { if (e.name !== 'NotFoundError') throw e; } const dst = await root.getDirectoryHandle(name, { create: true }); let count = 0; if (template) count = (await verifiedProjectCopy(template, dst)).count; return { name, count, missingTemplate: !template }; }
+async function archiveProjectFolder(root, p, date, actor) { const name = p.folder_name || projectFolderName(p), src = await root.getDirectoryHandle(name), year = date.slice(0, 4), target = await (await root.getDirectoryHandle('완료', { create: true })).getDirectoryHandle(year, { create: true }), archived = projectArchiveName({ ...p, folder_name: name }, date); if (await existingEntry(target, archived)) throw new Error('완료 위치에 같은 이름이 있어 원본을 보존했습니다.'); const dst = await target.getDirectoryHandle(archived, { create: true }), result = await verifiedProjectCopy(src, dst); await pruneEmptyProjectDirs(dst); let oldLog = ''; try { oldLog = await (await (await dst.getFileHandle('정리기록.txt')).getFile()).text(); } catch (e) { if (e.name !== 'NotFoundError') throw e; } const w = await (await dst.getFileHandle('정리기록.txt', { create: true })).createWritable(); await w.write(`${oldLog}${oldLog ? '\n' : ''}완료일: ${date}\n누른 사람: ${actor}\n파일 수: ${result.count}\n원래 경로: ${name}\n`); await w.close(); if (result.before !== await treeSnapshot(src)) throw new Error('원본이 변경되어 원본을 보존했습니다.'); await root.removeEntry(name, { recursive: true }); return { ...result, name, archived }; }
+async function restoreProjectArchive(root, p) { if (!/^\d{4}-\d{2}-\d{2}$/.test(p.archive_date || '')) throw new Error('보관 경로 기록이 없어 복원할 수 없습니다. 공용 폴더에서 직접 확인해 주세요.'); const name = p.folder_name || projectFolderName(p), archive = await (await root.getDirectoryHandle('완료')).getDirectoryHandle(p.archive_date.slice(0, 4)), archived = projectArchiveName(p, p.archive_date), src = await archive.getDirectoryHandle(archived); if (await existingEntry(root, name)) throw new Error('원래 위치에 같은 이름이 있어 완료 폴더를 보존했습니다.'); const dst = await root.getDirectoryHandle(name, { create: true }), result = await verifiedProjectCopy(src, dst); await archive.removeEntry(archived, { recursive: true }); return result; }
+const browserCreateProjectFolder = createProjectFolder, browserArchiveProjectFolder = archiveProjectFolder, browserRestoreProjectArchive = restoreProjectArchive;
+createProjectFolder = async (root,p) => { if (!root.server) return browserCreateProjectFolder(root,p); const name=projectFolderName(p),r=await folderApi('/api/folders/create',{name}); return {name,count:r.count||0,missingTemplate:false}; };
+archiveProjectFolder = async (root,p,date,actor) => { if (!root.server) return browserArchiveProjectFolder(root,p,date,actor); const name=p.folder_name||projectFolderName(p),r=await folderApi('/api/folders/complete',{name,date,actor}); return {name,count:r.count||0}; };
+restoreProjectArchive = async (root,p) => { if (!root.server) return browserRestoreProjectArchive(root,p); const original=p.folder_name||projectFolderName(p); return folderApi('/api/folders/restore',{path:`완료/${p.archive_date.slice(0,4)}/${projectArchiveName(p,p.archive_date)}`,original}); };
+window.RioFolderOps = { projectFolderName, projectArchiveName, createProjectFolder, archiveProjectFolder, restoreProjectArchive, verifiedProjectCopy, treeSnapshot, pruneEmptyProjectDirs };
+
+$('folder-setting-save').onclick = () => run(async () => { const root=$('folder-setting-input').value.trim(); if(!root) throw new Error('공용 폴더 경로를 입력해 주세요.'); const r=await folderApi('/api/folders/config',{root}); projectFolder.root=r.root; folderOpened.clear(); await syncMissingProjectFolders(); renderProjectFolder(); renderProjectActions(); notify('공용 폴더 위치를 저장했습니다.'); });
+$('project-folder-connect').onclick = () => run(async () => {
+  let h;
+  try { h = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { if (e.name === 'AbortError') return; throw e; }
+  if (!await allowed(h, true)) throw new Error('폴더 권한이 필요합니다.');
+  try { await idb('readwrite', s => s.put(h, 'project-folder')); } catch (_) {}
+  projectFolder.handle = h; projectFolder.permitted = true;
+  folderOpened.clear();
+  setFolderNotice('');
+  store.tx(s => folderLog(s, '', '공용 폴더 연결', h.name));
+  renderProjectFolder(); renderProjectActions();
+  notify(`공용 폴더를 연결했습니다: ${h.name}`);
+});
+$('project-folder-permission').onclick = () => run(async () => {
+  if (!await allowed(projectFolder.handle, true)) throw new Error('폴더 권한이 허용되지 않았습니다.');
+  projectFolder.permitted = true;
+  store.tx(s => folderLog(s, '', '폴더 권한 재허용', '연결됨'));
+  renderProjectFolder(); renderProjectActions();
+  notify('폴더 권한을 허용했습니다.');
+});
+$('pf-search').addEventListener('input', e => {
+  clearTimeout(folderSearchTimer);
+  const v = e.target.value;
+  if (!v.trim()) { runFolderSearch(''); return; }
+  folderSearchTimer = setTimeout(() => runFolderSearch(v), 120);
+});
+$('pf-search-clear').onclick = () => { $('pf-search').value = ''; runFolderSearch(''); $('pf-search').focus(); };
+$('pf-create-form').onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    if (!projectFolder.server) throw new Error('프로젝트를 만들려면 RIO 켜기를 실행해 주세요.');
+    const form = e.target, f = new FormData(form);
+    const name = String(f.get('name') || '').trim();
+    if (!name) throw new Error('프로젝트 이름을 입력해 주세요.');
+    const state = store.read();
+    const rawId = String(f.get('id') || '').trim();
+    const id = rawId || RIO.nextProjectId(state);
+    if (!/^[A-Za-z0-9_-]{1,20}$/.test(id)) throw new Error('프로젝트 번호는 영문·숫자·밑줄·하이픈만 20자 이내로 입력해 주세요.');
+    if (state.projects.some(p => p.id === id) || state.deleted.some(d => d.table === 'projects' && d.key === id)) throw new Error('이미 사용했거나 삭제된 프로젝트 번호입니다.');
+    let folder = null;
+    setFolderNotice('프로젝트 폴더를 만드는 중...');
+    try {
+      if (projectFolder.handle && projectFolder.permitted) folder = await createProjectFolder(await needProjectFolder(), { id, name });
+      const dueDate = RIO.numDay(RIO.dayNum(RIO.isoDate(new Date())) + 30);
+      store.tx(s => {
+        if (s.projects.some(p => p.id === id) || s.deleted.some(d => d.table === 'projects' && d.key === id)) throw new Error('이미 사용된 번호입니다.');
+        s.projects.push({ id, name, client: '', line_type: '', owner_name: me.name, participants: [], due_date: dueDate, report_type: '', status: 'progress', progress: 0, folder_state: folder ? 'active' : 'missing', folder_name: folder?.name || '', archive_date: '', updated_at: new Date().toISOString() });
+        let next = Math.max(0, ...s.stages.map(x => x.id)) + 1;
+        STAGES.forEach((st, i) => s.stages.push({ id: next++, project_id: id, stage_order: i + 1, stage_name: st, doc_name: RIO.STAGE_DOCS[i], status: i === 0 ? 'progress' : 'pending', doc_submitted: 0, updated_at: new Date().toISOString() }));
+        folderLog(s, id, '프로젝트 생성', folder ? `폴더 생성 · 파일 ${folder.count}개${folder.missingTemplate ? ' · _템플릿 없음' : ''}` : '폴더 미생성 · 연결 후 생성 필요');
+      });
+      form.reset();
+      if (folder?.missingTemplate) setFolderNotice('_템플릿 폴더가 없어 빈 폴더를 만들었습니다.');
+      else if (!folder) setFolderNotice('공용 폴더가 연결되지 않아 프로젝트만 만들었습니다. 폴더 연결 후 폴더를 만들 수 있습니다.');
+      else setFolderNotice('');
+      await refreshAll();
+      notify(folder ? `${id} ${name} 생성 · 파일 ${folder.count}개 복사${folder.missingTemplate ? ' (_템플릿 없음)' : ''}` : `${id} ${name} 등록 (폴더 미연결)`);
+    } catch (err) {
+      setFolderNotice('');
+      if (folder) err.message += ' 생성된 폴더는 보존했습니다.';
+      try { store.tx(s => folderLog(s, id, '프로젝트 생성 실패', err.message)); } catch (_) {}
+      throw err;
+    }
+  }, e.submitter);
+};
+async function runProjectFolderAction(projectId, action, triggerBtn) {
+  const p = store.read().projects.find(x => x.id === projectId);
+  if (!p) throw new Error('프로젝트를 찾을 수 없습니다.');
+  if (action === 'toggle') {
+    if (folderOpened.has(p.id)) {
+      folderOpened.delete(p.id);
+      const d = document.querySelector(`[data-folder-drawer="${CSS.escape(p.id)}"]`);
+      if (d) { d.hidden = true; d.replaceChildren(); }
+      if (triggerBtn) triggerBtn.textContent = '열기';
+    } else {
+      if (triggerBtn) triggerBtn.textContent = '접기';
+      await loadFolderDrawer(p.id, []);
+    }
+    return;
+  }
+  if (action === 'create' && !projectCanManage()) throw new Error('관리자 또는 매니저만 폴더를 생성할 수 있습니다.');
+  if ((action === 'complete' && p.status === 'complete') || (action === 'restore' && p.status !== 'complete') || (action === 'create' && p.folder_state !== 'missing')) {
+    throw new Error('프로젝트 상태가 이미 바뀌었습니다.');
+  }
+  const labels = { create: '폴더 생성', complete: '프로젝트 완료', restore: '완료 복원' };
+  const confirmMsg = action === 'complete'
+    ? `${p.id} ${p.name} 프로젝트를 완료 처리하고 폴더를 완료 폴더로 정리할까요?`
+    : `${p.id} ${p.name} 완료를 취소하고 폴더를 복원할까요?`;
+  if (action !== 'create' && !await ask(confirmMsg, action === 'complete' ? '완료' : '복원')) return;
+  setFolderNotice(`${labels[action]} 작업 중...`);
+  try {
+    let result = null;
+    const date = RIO.isoDate(new Date()), available = !!(projectFolder.handle && projectFolder.permitted);
+    if (action !== 'create' && !available) throw new Error('폴더가 연결되지 않아 상태를 변경하지 않았습니다.');
+    if (action === 'complete' && p.folder_state === 'missing') throw new Error('프로젝트 폴더가 없어 완료할 수 없습니다.');
+    if (action === 'restore' && p.folder_state !== 'archived') throw new Error('복원할 폴더 기록이 없습니다.');
+    if (action === 'create') result = await createProjectFolder(await needProjectFolder(), p);
+    else if (action === 'complete' && available && p.folder_state !== 'missing') {
+      result = await archiveProjectFolder(await needProjectFolder(), p, date, me.name);
+    } else if (action === 'restore' && available && p.folder_state === 'archived') {
+      result = await restoreProjectArchive(await needProjectFolder(), p);
+    }
+    const message = result
+      ? `파일 ${result.count}개 정리${result.missingTemplate ? ' · _템플릿 없음' : ''}`
+      : action === 'complete' ? '완료 처리됨' : '완료 취소됨';
+    store.tx(s => {
+      const x = s.projects.find(v => v.id === p.id);
+      if (!x || x.status !== p.status) throw new Error('프로젝트 상태가 변경되었습니다.');
+      if (action === 'create') { x.folder_state = 'active'; x.folder_name = result.name; }
+      else if (action === 'complete') { x.status = 'complete'; x.progress = 100; if (result) { x.folder_state = 'archived'; x.folder_name = result.name; x.archive_date = date; } }
+      else { x.status = 'progress'; x.progress = Math.min(x.progress, 99); if (result) x.folder_state = 'active'; x.archive_date = ''; }
+      folderLog(s, p.id, labels[action], message);
+    });
+    folderOpened.delete(p.id);
+    setFolderNotice(result?.missingTemplate ? '_템플릿 폴더가 없어 빈 폴더를 만들었습니다.' : '');
+    await refreshAll();
+    notify(`${p.id} ${labels[action]} · ${message}`);
+    if (action === 'complete') {
+      const undo = document.createElement('button');
+      undo.type = 'button'; undo.className = 'btn sm'; undo.textContent = '되돌리기';
+      undo.onclick = () => run(() => runProjectFolderAction(p.id, 'restore'));
+      $('toast').append(' ', undo);
+      clearTimeout(window._t);
+      window._t = setTimeout(() => $('toast').classList.remove('show'), 8000);
+    }
+  } catch (err) {
+    setFolderNotice('');
+    try { store.tx(s => folderLog(s, p.id, labels[action] + ' 실패', err.message)); renderProjectActions(); } catch (_) {}
+    throw err;
+  }
+}
+$('folders').addEventListener('click', e => {
+  const b = e.target.closest('[data-folder-action]');
+  if (!b) return;
+  run(() => runProjectFolderAction(b.dataset.project, b.dataset.folderAction, b), b);
+});
+
+
 /* ── 백업 · 불러오기 · 초기화 ── */
 const today = () => RIO.isoDate(new Date());
 function downloadBackup() { download(RIO.serialize(store.read()), `rio-pms-백업-${today()}.json`, 'application/json'); }
@@ -3698,6 +4530,8 @@ async function mergeFile(file) {
 
 /* ── 화면 전환 · 보고서 예약 ── */
 function showLogin() {
+  folderOpened.clear(); clearFolderUrls(); folderSearchRun++; setFolderNotice('');
+  if ($('pf-search')) { $('pf-search').value = ''; $('pf-search-view').hidden = true; $('pf-main-view').hidden = false; $('pf-search-clear').hidden = true; }
   me = null;
   document.querySelectorAll('dialog[open]').forEach(d => { if (d.id !== 'settings-dialog' && d.id !== 'ask-dialog') d.close(); });
   if ($('notif-panel').matches(':popover-open')) $('notif-panel').hidePopover();
@@ -3707,6 +4541,7 @@ function showLogin() {
   $('submit').disabled = false;
 }
 async function enterApp() {
+  if (projectFolder.server) { try { await syncMissingProjectFolders(); } catch (e) { setFolderNotice(`공용 폴더 자동 생성 실패: ${e.message}`); } }
   taskPerson=''; chosenJournal=''; journalEditing=false; ensureJournalSetting();
   dash = null; calMonth = null; configDirty = false; scheduleDirty = false; notifLastId = null;
   $('login-view').hidden = true;
@@ -3763,6 +4598,7 @@ async function tick() {
       schedulerError = result.error || '';
       RIO.notifyRun(ctx, 'Slack 자동 점검', result);
       const polled = await RIO.pollReplies(ctx);
+      await archiveReplyProjects(polled.results || []);
       if (polled.applied_count) store.tx(s => polled.results.filter(a => a.ok).forEach(a => RIO.notifyReply(s, 'Slack 답글', a)));
       if (!polled.ok) schedulerError = (polled.errors || []).join(', ');
     }
@@ -3875,6 +4711,7 @@ function fatal(message) {
   } catch (e) { return fatal(e.message); }
   setShared('none');
   await restoreHandle();
+  await restoreProjectFolder();
   try { me = (await RIO.route(ctx, '/api/auth/me')).user; } catch (e) {}
   if (me) await run(enterApp); else showLogin();
   document.body.dataset.ready = '1';

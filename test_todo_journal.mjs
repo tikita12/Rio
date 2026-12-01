@@ -25,4 +25,27 @@ const prev=structuredClone(base), after=structuredClone(base);after.todos.push({
 let sharedText=R.serialize(base);const file={read:async()=>sharedText,write:async text=>{sharedText=text}};
 function client(id){let data=structuredClone(base),mine={};const store={read:()=>structuredClone(data),mine:()=>structuredClone(mine),replace:(s,m)=>{data=structuredClone(s);mine=structuredClone(m)},tx(fn){const before=structuredClone(data),after=structuredClone(data),v=fn(after);for(const [key,at] of R.stampChanges(before,after,id))mine[key]=at;data=after;return v}};return {store,file,clientId:id,claimDelay:1}}
 const c1=client('one'),c2=client('two');c1.store.tx(s=>s.journalSettings.push(setting));await R.syncShared(c1);await R.syncShared(c2);const count=await Promise.all([R.scheduledJournals(c1,new Date(2026,10,30,18)),R.scheduledJournals(c2,new Date(2026,10,30,18))]);assert.equal(count[0]+count[1],2);await R.syncShared(c1);await R.syncShared(c2);const shared=R.parseShared(sharedText);assert.equal(shared.journals.length,2);assert.equal(new Set(shared.journals.map(x=>`${x.user_id}|${x.date}`)).size,2);
-console.log('통과: 통합 HTML 담당 범위·권한·분류·영업일·활동·일지·예약·병합·삭제·기존 데이터');
+// 4차 추가: 자동 프로젝트 번호 · 내 업무 가져오기 분류 · 중복 방지 append
+const s4=R.seed('hash',new Date(2026,11,1,9));
+assert.equal(R.nextProjectId(s4),'216');
+s4.deleted.push({table:'projects',key:'216',updated_at:'2026-12-01T00:00:00.000Z',updated_by:'관리자',prev:[]});
+assert.equal(R.nextProjectId(s4),'217');
+s4.todos.push(
+  {id:9001,owner_id:member.id,title:'오늘 끝낸 개인업무',due_date:'2026-12-01',project_id:'201',task_status:'done',done:1,completed_at:'2026-12-01T01:00:00.000Z'},
+  {id:9002,owner_id:member.id,title:'지금 진행중인 업무',due_date:'2026-12-02',project_id:'201',task_status:'progress',done:0,completed_at:''},
+  {id:9003,owner_id:member.id,title:'내일 예정 업무',due_date:'2026-12-02',project_id:'',task_status:'todo',done:0,completed_at:''},
+  {id:9004,owner_id:member.id,title:'지연된 업무',due_date:'2026-11-29',project_id:'',task_status:'todo',done:0,completed_at:''},
+  {id:9005,owner_id:other.id,title:'남의 완료 업무',due_date:'2026-12-01',project_id:'',task_status:'done',done:1,completed_at:'2026-12-01T01:00:00.000Z'}
+);
+const pulled=R.collectMyWork(s4,member,'2026-12-01');
+assert(pulled.done_text.some(x=>x.includes('오늘 끝낸 개인업무')));
+assert(!pulled.done_text.some(x=>x.includes('남의 완료 업무')));
+assert(pulled.progress_text.some(x=>x.includes('지금 진행중인 업무')));
+assert(pulled.tomorrow_text.some(x=>x.includes('내일 예정 업무')));
+assert(pulled.issues_text.some(x=>x.includes('지연된 업무')));
+const existing='직접 작성한 메모\n- 지금 진행중인 업무';
+const once=R.journalAppendUnique(existing,['지금 진행중인 업무','새 항목']);
+assert.equal(once,'직접 작성한 메모\n- 지금 진행중인 업무\n• 새 항목');
+const twice=R.journalAppendUnique(once,['지금 진행중인 업무','• 새 항목','* 새 항목']);
+assert.equal(twice,once);
+console.log('통과: 통합 HTML 담당 범위·권한·분류·영업일·활동·일지·예약·병합·삭제·기존 데이터·4차 내업무가져오기/중복방지');
