@@ -217,11 +217,11 @@ await test('경로: 로그인 · 권한 · 비밀번호 변경 · 토큰 위치'
   await RIO.route(c, '/api/auth/me');
   await RIO.route(c, '/api/auth/logout', {});
   await RIO.route(c, '/api/auth/login', { username: 'ceo', password: 'rio2026!' });
-  c.fetch = async (url, init) => {
-    if (String(url).endsWith('/auth.test')) return { json: async () => ({ ok: true, team: 'T', user: 'bot' }) };
-    if (String(url).endsWith('/conversations.open')) return { json: async () => ({ ok: true, channel: { id: 'D99999' } }) };
-    if (String(url).endsWith('/chat.postMessage')) return { json: async () => ({ ok: true, ts: '1700000000.000100' }) };
-    throw new Error('unexpected url: ' + url);
+  c.setToken = async v => { c.box.token = v; return v ? { ok: true, team: 'T', bot: 'bot' } : { ok: true, removed: true }; };
+  c.slackCall = async method => {
+    if (method === 'conversations.open') return { ok: true, channel: { id: 'D99999' } };
+    if (method === 'chat.postMessage') return { ok: true, ts: '1700000000.000100' };
+    throw new Error('unexpected method: ' + method);
   };
   await RIO.route(c, '/api/slack/token', { token: 'xoxb-test-token' });
   assert.equal(c.box.token, 'xoxb-test-token');
@@ -287,7 +287,9 @@ if (py) {
     assert.deepEqual([2026, 2027].flatMap(y => Array.from({ length: 12 }, (_, i) => RIO.monthWorkingDays(s, y, i + 1, '2026-11-30'))).map(m => [m.total, m.elapsed, m.remaining]), py.months);
   });
   await test('원본 비교: 대시보드', () => assert.deepEqual(pick(RIO.dashboard(s, now), Object.keys(py.dash)), py.dash));
-  await test('원본 비교: 주간 보고서', () => assert.deepEqual(pick(RIO.weeklyReport(s, now), Object.keys(py.report)), py.report));
+  // 9차-B: 기간·요약은 월~금 한 주 기준으로 바뀌어 원본(최근 7일)과 비교하지 않는다.
+  await test('원본 비교: 주간 보고서', () => { const r = RIO.weeklyReport(s, now), { period, summary, ...same } = py.report; assert.deepEqual(pick(r, Object.keys(same)), same);
+    const [from, to] = r.period.split(' ~ ').map(d => new Date(d + 'T00:00:00Z')); assert.equal(from.getUTCDay(), 1); assert.equal(to - from, 4 * 86400000); assert.match(r.summary, /해당 주 활동 \d+건/); });
   await test(`원본 비교: Slack 분석기 ${TEXTS.length}건`, () => assert.deepEqual(TEXTS.map(t => RIO.ruleAnalysis(t, s.projects)), py.rules));
   await test('원본 비교: 알림 분류별 개수', () => assert.deepEqual(RIO.refreshNotifications(clone(s), now).by_category, py.notify));
   await test(`원본 비교: 답글 해석·반영 ${REPLIES.length}건`, async () => {
