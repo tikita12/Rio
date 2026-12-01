@@ -170,7 +170,7 @@ async function runChromeE2E() {
         errors.push('console.error: ' + (m.params.args || []).map(a => a.value || a.description || '').join(' '));
       } else if (m.method === 'Runtime.exceptionThrown') {
         errors.push('exception: ' + (m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text || 'unknown'));
-      } else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') {
+      } else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !m.params.entry.text.includes('ERR_CONNECTION_REFUSED')) {
         errors.push('log.error: ' + m.params.entry.text);
       }
     };
@@ -194,7 +194,10 @@ async function runChromeE2E() {
     await call('Log.enable');
     await call('Page.enable');
     await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-    await call('Page.navigate', { url: pathToFileURL(APP_HTML).href });
+    // 이 시험은 서버 없는 폴더 핸들 모드다. 실제 8765 서버에 닿지 않게 빈 포트로 바꾼다.
+    const testHtml = path.join(temp, 'test.html');
+    fs.writeFileSync(testHtml, fs.readFileSync(APP_HTML, 'utf8').replaceAll('127.0.0.1:8765', '127.0.0.1:18767'));
+    await call('Page.navigate', { url: pathToFileURL(testHtml).href });
 
     const waitFor = async (expr, label, timeoutMs = 15000) => {
       const start = Date.now();

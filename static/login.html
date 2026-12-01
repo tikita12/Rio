@@ -90,36 +90,11 @@
     <button class="submit" id="submit" type="submit">로그인</button>
   </form>
 
-  <section class="card">
-    <h2>데모 계정 빠른 선택</h2>
-    <p class="hint">카드를 누르면 자동 입력됩니다. 초기 비밀번호 <code>rio2026!</code></p>
-    <div class="demo-grid" id="demo-grid"></div>
-  </section>
 </main>
 <script>
 try { if (localStorage.getItem('rio-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
 
-const DEMOS = [
-  ['ceo', '김종오', '대표', '관리자'],
-  ['chulsoo', '김철수', '수석 PM', '매니저'],
-  ['younghee', '이영희', '선임', '사원'],
-  ['minjun', '박민준', '책임', '사원'],
-  ['sujin', '정수진', '선임', '사원'],
-  ['donghoon', '최동훈', '주임', '사원'],
-];
 const $ = id => document.getElementById(id);
-$('demo-grid').innerHTML = DEMOS.map(([id, name, title, role]) =>
-  `<button type="button" class="demo" data-id="${id}"><span class="av" aria-hidden="true">${name[0]}</span><span><b>${name} ${title}</b><span class="sub">${id} · ${role}</span></span></button>`
-).join('');
-$('demo-grid').addEventListener('click', e => {
-  const card = e.target.closest('.demo');
-  if (!card) return;
-  document.querySelectorAll('.demo').forEach(d => d.classList.toggle('active', d === card));
-  $('username').value = card.dataset.id;
-  $('password').value = 'rio2026!';
-  $('error').classList.remove('show');
-  $('submit').focus();
-});
 $('login-form').addEventListener('submit', async e => {
   e.preventDefault();
   $('submit').disabled = true;

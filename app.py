@@ -5,8 +5,12 @@ import mimetypes
 import json
 import os
 import re
+import secrets
+import time
 import sys
 import traceback
+import ctypes
+from ctypes import wintypes
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
@@ -16,7 +20,7 @@ import holiday_service
 import notifications
 import folder_api
 from auth import connect
-from db import STAGE_NAMES, init_db
+from db import STAGE_NAMES, init_db, verify_password
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 COOKIE = "rio_session"
@@ -28,6 +32,54 @@ class ApiError(Exception):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
+
+
+def _protect_slack_secret(value, decrypt=False):
+    """Windows 사용자 계정에 묶어 Slack 토큰을 보호한다."""
+    if os.name != 'nt':
+        raise ApiError(503, 'Slack 토큰 저장에는 Windows가 필요합니다.')
+    class Blob(ctypes.Structure):
+        _fields_ = [('size', wintypes.DWORD), ('data', ctypes.POINTER(ctypes.c_ubyte))]
+    buffer = ctypes.create_string_buffer(value)
+    source = Blob(len(value), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_ubyte)))
+    target = Blob()
+    crypt = ctypes.windll.crypt32
+    fn = crypt.CryptUnprotectData if decrypt else crypt.CryptProtectData
+    if not fn(ctypes.byref(source), None, None, None, None, 1, ctypes.byref(target)):
+        raise ApiError(500, 'Slack 토큰 보호 처리에 실패했습니다.')
+    try:
+        return ctypes.string_at(target.data, target.size)
+    finally:
+        local_free = ctypes.windll.kernel32.LocalFree
+        local_free.argtypes = [ctypes.c_void_p]
+        local_free.restype = ctypes.c_void_p
+        local_free(target.data)
+
+
+def _project_member(project, user):
+    """HTML의 taskProjectMember와 같은 기준(담당자 또는 참여자)."""
+    def match(value):
+        if isinstance(value, dict):
+            return match(value.get('id')) or match(value.get('name'))
+        if value is None or value == '':
+            return False
+        text = str(value).strip()
+        short = re.sub(r'\s+(?:사원|선임|매니저|책임|수석|팀장|대표)(?:\s*\([^)]*\))?$', '', text)
+        return text == str(user.get('id')) or user.get('name') in (text, short)
+    participants = project.get('participants')
+    return match(project.get('owner_name')) or (isinstance(participants, list) and any(map(match, participants)))
+
+
+def _slack_secret(db_path, token=None):
+    with connect(db_path) as conn:
+        conn.execute('CREATE TABLE IF NOT EXISTS private_settings (name TEXT PRIMARY KEY, value BLOB NOT NULL)')
+        if token is not None:
+            if token:
+                conn.execute('INSERT OR REPLACE INTO private_settings VALUES (?, ?)', ('slack', _protect_slack_secret(token.encode('utf-8'))))
+            else:
+                conn.execute('DELETE FROM private_settings WHERE name=?', ('slack',))
+        row = conn.execute('SELECT value FROM private_settings WHERE name=?', ('slack',)).fetchone()
+    return _protect_slack_secret(bytes(row['value']), True).decode('utf-8') if row else ''
 
 
 def load_slack_agent():
@@ -233,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         if not self.path.startswith('/api/folders/') or not self._folder_origin_ok():
             return self._send(403, {'ok': False, 'error': '허용되지 않은 요청입니다.'})
-        return self._send(204, b'', headers=[('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'), ('Access-Control-Allow-Headers', 'Content-Type')])
+        return self._send(204, b'', headers=[('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'), ('Access-Control-Allow-Headers', 'Content-Type, Authorization')])
 
     def _folder_origin_ok(self):
         origin = self.headers.get('Origin')
@@ -275,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             raise ApiError(400, "잘못된 요청 길이입니다.")
-        if not 0 <= length <= MAX_BODY:
+        if not 0 <= length <= (24 * 1024 * 1024 if urlsplit(self.path).path == '/api/folders/shared-data' else MAX_BODY):
             raise ApiError(413, "요청 본문이 너무 큽니다.")
         raw = self.rfile.read(length)
         # 다른 출처의 폼 전송(CSRF) 차단: POST는 JSON 형식만 받는다
@@ -298,6 +350,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(409, {"ok": False, "error": str(e)})
         except ValueError as e:
             self._send(400, {"ok": False, "error": str(e)})
+        except BlockingIOError as e:
+            self._send(409, {"ok": False, "error": str(e)})
         except (BrokenPipeError, ConnectionError):
             pass
         except Exception:
@@ -305,6 +359,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {"ok": False, "error": "서버 내부 오류가 발생했습니다."})
 
     def _route(self, method, path):
+        if path.startswith('/api/folders/slack/'):
+            if not self._folder_origin_ok():
+                raise ApiError(403, '허용되지 않은 요청입니다.')
+            user = self._folder_user()[1]
+            if user['role'] not in ('admin', 'manager'):
+                raise ApiError(403, '권한이 없습니다.')
+            return self._slack_proxy(method, path)
         if path.startswith('/api/folders/'):
             if not self._folder_origin_ok(): raise ApiError(403, '허용되지 않은 요청입니다.')
             return self._folders(method, path)
@@ -406,10 +467,88 @@ class Handler(BaseHTTPRequestHandler):
             return self._slack(key, body, user, db)
         raise ApiError(404, "없는 API입니다.")
 
+    def _shared_state(self):
+        # 공용 데이터 파일이 있으면 계정·프로젝트의 기준은 그 파일이다(비밀번호 변경·새 프로젝트 반영).
+        content = folder_api.shared_read()['content']
+        return None if content is None else json.loads(content)
+
+    def _account(self, username, state):
+        if state is None:
+            with connect(self.server.db_path) as conn:
+                rows = [dict(r) for r in conn.execute('SELECT * FROM users')]
+        else:
+            rows = state.get('users', [])
+        return next((u for u in rows if u.get('username') == username and u.get('is_active')), None)
+
+    def _folder_user(self):
+        header = self.headers.get('Authorization', '')
+        session = self.server.folder_sessions.get(header[7:]) if header.startswith('Bearer ') else None
+        if session and session[1] > time.time():
+            state = self._shared_state()
+            user = self._account(session[0], state)
+            if user:
+                return header[7:], user, state
+        raise ApiError(401, '서버 로그인이 필요합니다. 로그아웃 후 다시 로그인해 주세요.')
+
     def _folders(self, method, path):
         body = self._body() if method == 'POST' else {}
         query = parse_qs(urlsplit(self.path).query)
         key = (method, path)
+        if key == ('POST', '/api/folders/login'):
+            username, password = str(body.get('username') or '').strip(), body.get('password')
+            # ponytail: 서버 전체 1분 10회 실패 제한(메모리). 여러 PC에 열 때는 계정별 잠금.
+            fails = self.server.folder_fails
+            fails[:] = [t for t in fails if t > time.time() - 60]
+            if len(fails) >= 10: raise ApiError(429, '로그인 실패가 많습니다. 1분 뒤 다시 시도해 주세요.')
+            account = self._account(username, self._shared_state())
+            if not (account and isinstance(password, str) and verify_password(password, account.get('password_hash') or '')):
+                fails.append(time.time())
+                raise ApiError(401, '서버 로그인 실패: 아이디 또는 비밀번호가 올바르지 않습니다.')
+            token = secrets.token_urlsafe(32)
+            self.server.folder_sessions[token] = (username, time.time() + auth.SESSION_HOURS * 3600)
+            return self._send(200, {'ok': True, 'token': token, 'user': {k: account.get(k) for k in ('id', 'username', 'name', 'role')}})
+        token, user, state = self._folder_user()
+        if key == ('POST', '/api/folders/logout'):
+            self.server.folder_sessions.pop(token, None)
+            return self._send(200, {'ok': True})
+        if key == ('GET', '/api/folders/shared-data'):
+            return self._send(200, {'ok': True, **folder_api.shared_read()})
+        if key == ('POST', '/api/folders/shared-data'):
+            try:
+                result = folder_api.shared_write(body.get('content'), body.get('revision'))
+            except BlockingIOError as e:
+                raise ApiError(409, str(e))
+            return self._send(200, {'ok': True, **result})
+        privileged = user['role'] in ('admin', 'manager')
+        names, projects = set(), []
+        if not privileged:
+            if state is None:
+                with connect(self.server.db_path) as conn:
+                    projects = [dict(r) for r in conn.execute('SELECT * FROM projects')]
+            else:
+                projects = state.get('projects', [])
+            for project in projects:
+                if _project_member(project, user):
+                    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', '_', f"{project['id']}_{project['name']}")
+                    names.add(re.sub(r'[. ]+$', '_', name))
+        def permitted(value):
+            if privileged: return True
+            parts = str(value or '').replace('\\', '/').split('/')
+            if parts[0] in names: return True
+            return len(parts) >= 3 and parts[0] == '완료' and re.fullmatch(r'\d{4}', parts[1]) is not None and any(re.fullmatch(re.escape(n) + r'_완료-\d{4}-\d{2}-\d{2}', parts[2]) for n in names)
+        if key == ('POST', '/api/folders/config') and user['role'] != 'admin':
+            raise ApiError(403, '관리자만 공용 폴더 위치를 변경할 수 있습니다.')
+        if not privileged:
+            value = query.get('path', [''])[0] if method == 'GET' else body.get('name') if path in ('/api/folders/create', '/api/folders/complete') else body.get('path')
+            # 새 프로젝트는 폴더를 먼저 만들고 저장한다: 어느 프로젝트도 쓰지 않는 번호의 새 폴더만 허용
+            new_project = (path == '/api/folders/create' and re.match(r'[A-Za-z0-9_-]{1,20}_', str(value)) is not None
+                           and not re.search(r'[\/]', str(value)) and not any(str(value).startswith(f"{p['id']}_") for p in projects))
+            if key not in (('GET', '/api/folders/status'), ('GET', '/api/folders/list')) and not new_project and not permitted(value):
+                raise ApiError(403, '프로젝트 폴더 권한이 없습니다.')
+            if key == ('GET', '/api/folders/list') and value and not permitted(value):
+                raise ApiError(403, '프로젝트 폴더 권한이 없습니다.')
+            if key == ('POST', '/api/folders/restore') and (not permitted(body.get('original')) or not permitted(body.get('path')) or not str(body.get('path', '')).replace('\\', '/').split('/')[2].startswith(str(body.get('original')) + '_완료-')):
+                raise ApiError(403, '프로젝트 폴더 권한이 없습니다.')
         if key == ('GET', '/api/folders/status'):
             return self._send(200, {'ok': True, 'root': str(folder_api.initialize())})
         if key == ('GET', '/api/folders/list'):
@@ -417,6 +556,7 @@ class Handler(BaseHTTPRequestHandler):
             if not target.is_dir(): raise ApiError(404, '경로가 없습니다.')
             entries = []
             for item in target.iterdir():
+                if not privileged and not permitted(item.relative_to(folder_api.root()).as_posix()): continue
                 folder_api.safe(item.relative_to(folder_api.root()).as_posix())
                 entries.append({'name': item.name, 'kind': 'directory' if item.is_dir() else 'file'})
             return self._send(200, {'ok': True, 'entries': entries})
@@ -434,7 +574,7 @@ class Handler(BaseHTTPRequestHandler):
         if key == ('POST', '/api/folders/create'):
             return self._send(200, folder_api.create(body.get('name')))
         if key == ('POST', '/api/folders/complete'):
-            return self._send(200, folder_api.complete(body.get('name'), body.get('date'), body.get('actor', '')))
+            return self._send(200, folder_api.complete(body.get('name'), body.get('date'), user['name']))
         if key == ('POST', '/api/folders/restore'):
             return self._send(200, folder_api.restore(body.get('path'), body.get('original')))
         if key == ('POST', '/api/folders/config'):
@@ -479,6 +619,45 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(404, "알림을 찾을 수 없습니다.")
             return self._send(200, {"ok": True})
         raise ApiError(404, "없는 API입니다.")
+
+    def _slack_proxy(self, method, path):
+        import requests
+        db = self.server.db_path
+        if (method, path) == ('GET', '/api/folders/slack/status'):
+            return self._send(200, {'ok': True, 'configured': bool(_slack_secret(db))})
+        body = self._body() if method == 'POST' else {}
+        if (method, path) == ('POST', '/api/folders/slack/token'):
+            token = body.get('token')
+            if not isinstance(token, str) or len(token) > 300 or (token and not re.fullmatch(r'xoxb-[A-Za-z0-9-]+', token)):
+                raise ApiError(400, 'Slack 봇 토큰 형식이 올바르지 않습니다.')
+            if not token:
+                _slack_secret(db, '')
+                return self._send(200, {'ok': True, 'removed': True})
+            try:
+                response = requests.post('https://slack.com/api/auth.test', headers={'Authorization': 'Bearer ' + token}, timeout=15)
+                response.raise_for_status()
+                result = response.json()
+                if not result.get('ok'):
+                    raise ApiError(400, 'Slack 토큰을 확인하지 못했습니다.')
+            except (requests.RequestException, ValueError):
+                raise ApiError(502, 'Slack 연결을 확인하지 못했습니다.')
+            _slack_secret(db, token)
+            return self._send(200, {'ok': True, 'team': str(result.get('team', '')), 'bot': str(result.get('user', ''))})
+        if (method, path) == ('POST', '/api/folders/slack/call'):
+            action, params = body.get('method'), body.get('params')
+            if action not in ('conversations.history', 'conversations.replies', 'conversations.open', 'chat.postMessage') or not isinstance(params, dict) or any(not isinstance(k, str) or not isinstance(v, (str, int)) or k in ('token', 'Authorization') for k, v in params.items()):
+                raise ApiError(400, '허용되지 않은 Slack 요청입니다.')
+            token = _slack_secret(db)
+            if not token:
+                raise ApiError(400, 'Slack 토큰을 먼저 설정해 주세요.')
+            try:
+                response = requests.post('https://slack.com/api/' + action, headers={'Authorization': 'Bearer ' + token}, json=params, timeout=15)
+                response.raise_for_status()
+                result = response.json()
+            except (requests.RequestException, ValueError):
+                raise ApiError(502, 'Slack 연결에 실패했습니다.')
+            return self._send(200, result)
+        raise ApiError(404, '없는 API입니다.')
 
     def _slack(self, key, body, user, db):
         slack = self.server.slack
@@ -549,6 +728,10 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     # Windows의 SO_REUSEADDR은 같은 포트 이중 실행을 허용해 버린다
     allow_reuse_address = os.name != "nt"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.folder_sessions, self.folder_fails = {}, []  # 공용 폴더 API 세션 · 로그인 실패 시각
 
 
 def create_server(host="127.0.0.1", port=8765, db_path=None, start_scheduler=True):

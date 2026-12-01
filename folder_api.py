@@ -1,4 +1,4 @@
-﻿import os, re, json, shutil, threading
+﻿import os, re, json, shutil, threading, time
 from pathlib import Path, PureWindowsPath
 from datetime import date
 
@@ -71,3 +71,45 @@ def restore(path, original):
         if not str(path).replace('\\','/').startswith('완료/'): raise ValueError('완료 폴더만 복원할 수 있습니다.')
         if not src.is_dir() or dest.exists(): raise ValueError('복원할 폴더가 없거나 원래 위치에 같은 폴더가 있습니다.')
         shutil.move(str(src),str(dest)); return {'ok':True,'path':original}
+
+def _retry(fn):
+    # Windows는 다른 쪽이 파일을 바꾸는 순간의 읽기·교체를 PermissionError로 거절한다
+    for _ in range(40):
+        try: return fn()
+        except PermissionError: time.sleep(0.05)
+    raise BlockingIOError('공유 데이터를 다른 PC가 쓰는 중입니다. 잠시 후 다시 시도합니다.')
+
+# rio-data.json은 고정 경로만 사용한다. 잠금 파일은 여러 PC의 저장을 직렬화한다.
+def shared_read():
+    import hashlib
+    target = safe('rio-data.json')
+    if not target.exists(): return {'content': None, 'revision': None}
+    data = _retry(target.read_bytes)
+    if len(data) > 20 * 1024 * 1024: raise ValueError('공유 데이터가 너무 큽니다.')
+    return {'content': data.decode('utf-8'), 'revision': hashlib.sha256(data).hexdigest()}
+
+def shared_write(content, revision):
+    import tempfile
+    if not isinstance(content, str) or not isinstance(json.loads(content), dict): raise ValueError('공유 데이터 형식이 올바르지 않습니다.')
+    raw = content.encode('utf-8')
+    if len(raw) > 20 * 1024 * 1024: raise ValueError('공유 데이터가 너무 큽니다.')
+    base = root()
+    if not base.is_dir(): raise ValueError('공용 폴더가 없습니다.')
+    lock = safe('.rio-data.lock')
+    try:
+        if time.time() - lock.stat().st_mtime > 60: lock.unlink()  # 저장 중 꺼진 PC가 남긴 잠금
+    except FileNotFoundError: pass
+    try: fd = _retry(lambda: os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    except FileExistsError: raise BlockingIOError('다른 PC에서 저장 중입니다. 잠시 후 다시 시도합니다.')
+    tmp = None
+    try:
+        os.close(fd)
+        if shared_read()['revision'] != revision: raise BlockingIOError('다른 PC가 먼저 저장했습니다. 다시 읽고 합칩니다.')
+        target = safe('rio-data.json')
+        with tempfile.NamedTemporaryFile(dir=base, prefix='.rio-data-', suffix='.tmp', delete=False) as f:
+            tmp = f.name; f.write(raw); f.flush(); os.fsync(f.fileno())
+        _retry(lambda: os.replace(tmp, target)); tmp = None
+        return shared_read()
+    finally:
+        if tmp and os.path.exists(tmp): os.unlink(tmp)
+        _retry(lambda: os.unlink(lock))
